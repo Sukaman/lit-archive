@@ -44,6 +44,18 @@ footer{color:#999;font-size:12px;text-align:center;padding:24px 0 40px}
  color:#fff;font-size:1em;cursor:pointer}
 #lock .err{color:#b23b3b;font-size:.85em;min-height:1.4em;margin-top:.8em}
 #lock .tip{color:#777;font-size:.78em;margin-top:2em;line-height:1.6}
+#findfab{position:fixed;right:1.1em;bottom:1.4em;width:3.1em;height:3.1em;border-radius:50%;
+ background:#3d5a80;color:#fff;border:0;font-size:1.05em;cursor:pointer;z-index:60;
+ box-shadow:0 2px 10px rgba(0,0,0,.22);display:flex;align-items:center;justify-content:center}
+#findbar{position:fixed;left:0;right:0;bottom:0;z-index:70;display:none;gap:.4em;
+ padding:.55em .7em;background:#fbf9f5;border-top:1px solid #ddd;align-items:center;
+ box-shadow:0 -2px 10px rgba(0,0,0,.08)}
+#findbar input{flex:1;min-width:0;padding:.5em .7em;border:1px solid #ccc;
+ border-radius:6px;font-size:.95em;background:#fff}
+#findbar button{border:1px solid #ccc;background:#fff;border-radius:6px;
+ padding:.45em .6em;font-size:.9em;cursor:pointer;white-space:nowrap}
+#findcount{font-size:.78em;color:#777;min-width:3.2em;text-align:center}
+mark.fx{background:#ffe9a8;color:inherit;padding:0}
 </style>
 </head><body>
 <div id="lock" style="display:none">
@@ -54,7 +66,15 @@ footer{color:#999;font-size:12px;text-align:center;padding:24px 0 40px}
   <div class="tip">内容已加密存储。<br>密码只保存在本机浏览器，不上传任何服务器。</div>
 </div>
 <div id="app" style="display:none"></div>
-<script id="payload" type="application/json">{"iv": "c1tOLs9Tvi3WzfXf", "data": "8buWGp3wuy1sl3KHZfQuUxAbQ0rqys/kw7kV/LRzCh+cDQWL8TfnkVNdMuPbwpfFKjv95TRKhmYFZ9VaFr/Qsz2277Myfe+SBkf4r/MgbkKqLb1WwyJHWDlHtTQwnEpObHE5XIz+/d08sTgs+gQerElk/DbdJWhIma98WL/YFniucmVyNvhu31V+FHCg96YiPLVsTit2suHB4P8aQTu/ulOEHU0Kwbnlt4Fk4OHM0hxuasrup64n/o3U7SyJ/Ya+0PZspFuSZYlzoZCsh5GT8Ob5H0ygDv3UoySKWX1waPwQoQHNoVUNHfStxQdGpsS4WWdF5y7ImXW3ZktHmtXC3XAldO/V0WyE9KnMFnVjWun/fglYK9yAMHUMl81oQa2vw9VVnpjDVB2CikkJF3gUOdmHW3wRZmxAV8Md4DkEjWW7WyzMd3p/iZtaBZQmb9O2uLxssyn9IDKTA+3n9EHfrMxZKEXOzRj+cKEYka+EzEfhjvFhimTB+rY8W7HvY/1vtT/BOECiHuDPtmjGzdrq0c1S4lovPA3oExqdC+saTJu+QKzzFg9i7IfFsHswLzLcUoMh37dy3cmf5pY1A1GMcG9gYsateGS2GY4ZcuaeDdBBgNIrVFYR5d61G21NFazw24XQed99MuQTV1hM9tpY/OsjfvF48XPrmdQUO1+8b0xhrYY4PaXeIzmwXVBBi+GpyFzWLLSl2gtTH5dx/gnQMeIv+QUE95AzDDu7VZA9gs97A+CojZOyaSSK7FjZodeDElfVuZe43kFGOkexnmJnwPbpJxp+d55EqcUzz0ad940m2aV3GCgaPy3vliQboGK6P0Qy85HWJjeBla9ntjGdWf6fJgIdVKNOohYjW/9Y0vFTRyi9bFshe2sNYTBsrowBohtX5usKqXZrr999qkQ6uvECy2yML2QtU0rmXfYAfCtzh4osMXtL/ewT2NCe2IYYhg/O4H5wulA/0X95h4CztKxiWwMaN14Wxk98MWxBMrE1U7bb6vQgXFXrdsj9QGAdBFsOtSWg6QwGhfD4mmS9NX7J6Kt8f76j8hPNRbL1/ryL5HZh5k9dKo+HwGGLzybeuoGrJSaxg8yMA2Hry4NlkyMNl/Erl/3liwUl3uVolWicmTmV9vXJCncDG0M9oDkdnOfbm7XvTsoAezVg32/F1HZkRBXvbeoj9eGzrbkoH0jp98vDLbfyUzrhW5lZIMrwuId0w7QDN0WEzLt2iP5DrIaHJb8e9iYCqAhl5BgOBHaNtRhHHLLH+aIAIonmCxh9d62GBsMPeofazv3JhnYqN+qeHvemx3PO+uFYLcCtYDmD2ywX0etO78B/HSdUvxxTFfk2ZVNAC+W3", "salt": "mHCN79aHAVFPxxXAph+VPg==", "iter": 600000}</script>
+<button id="findfab" onclick="toggleFind()" style="display:none" title="页内查找">🔍</button>
+<div id="findbar">
+  <input id="findq" placeholder="页内查找…" oninput="doFind(this.value)" autocomplete="off">
+  <span id="findcount"></span>
+  <button onclick="jumpFind(-1)">↑</button>
+  <button onclick="jumpFind(1)">↓</button>
+  <button onclick="toggleFind()">✕</button>
+</div>
+<script id="payload" type="application/json">{"iv": "DGmiC8DbSRmgMFaD", "data": "ERRqwUMP1TyASKd7lrET3p4JKqTcb2Zv4uF9tDQlAb5tzaTpoPq6EM8c+fvNqMoRsw/N6t7y5Mt3h3zDp2dwAYx2RdfgbEH/D0LtD/dYNurhoOEEKPsrwx0NO6Y82AVE6bGnHsePPTV8m8bdbV7AAK+sytwY4R4fTnEsiKYRKku96mjPWrdpkD5n6qsooWrdMCUpoxZQHtFRCzKCmox3NNNSpuEcCEx76O9qe6tMDxQr1+Q9t39NsjcNTcWz/+ehFTMG93dKTeIpftGZPZh2IcQ+RsHfWbI4C8kgX7mB8NUELalgGad65Dx5BYabtMLBYkACgQalB18QwfH0OUTrKdu8b95eR/vti5+uBOQi6w/BZYV3jsLwQUJuTZmJ0LEi/o7/Ksp1hPmUcciZOuzI1fcWQnyVre+JZ0EueJi68VkeFXrwEbo3aUtRtizzkEdN+VUNE5wdmLhoZmvxlMGkR5jenaiAKfvPM6POR+Ehkzw9xNDh91iajELzzqOd5nnTib4ixru196QCKsOyrMpiyulSNDypD7k53PdXDFzySiosk1ASeCiGZMLyS+ZSmO2q3sBPiZMpbGBHrO/hogpimI05Xd+MpHdQgto6uytg27XeYpq2K5ynfvQwN1/E518OiIjsVgN7yawnTeYJzSZKXzE6kPNCbEL8y0nZWqCQ40Rqm+oI5P9dqmJYLx0VT4pAZrtbETz+HpUErM7TS8IM4+n4pliEy3hWDo6+0nMI3KCuz3U59+vutYawnH1sNrXQ3oH7HDtEsuti7MBtmX6/G/N18QeJJkygQeimx+OSYPlSBBZsynvQcXhBLufOVOl3tD18gbAKRMDPAyoOlrI9gVR56YwY8W3q8jMeE0sv2vW4xGrbGdDnCIHSmvxjEi/3g/m9fSwHtADN/mIxSyGQYbn+NC8pOkILJBG0g56C9Z8x4FYLAMoPCH+HV0ilwSpmOYsFJzekIFmyc9ixknFtCNTbbv3dZB50b9u49KkSaEb+qW64+U5mcLwq6/gtCsJh4/DbRSrr/840io2QL94o5DrWS9yZwj6VUdbRWjs21+O1FSunCX24PtCqdRHTE13rp+alSdK125l6JLmcMcitu5DxuLb2/If6V/Ix9jAFbZd6YkYSMBT15uY9/W/6UDnin6Hc5zVoDDcfw1y2u6eAPIRjRI4lcL4jJBvbstCRoNmlzIfFg0WbsqP8BR35kKL0aLb/MzXjiNpZ6N4O9s/I7ASOZPdQ+30NKhBXa5RCHi/E40BX2ESqsDbhbejRfy89+ZG/05awm8yfS+SuanAy9bjx+qFIT0ZyQXBgpnKfWqk1Ndjq3Fup44Qd4rOfL4dZQItTNbQ+8kac", "salt": "mHCN79aHAVFPxxXAph+VPg==", "iter": 600000}</script>
 <script>
 const P = JSON.parse(document.getElementById('payload').textContent);
 const SALT = Uint8Array.from(atob(P.salt), c=>c.charCodeAt(0));
@@ -80,6 +100,8 @@ function show(htmlText, pw){
   if (pw) localStorage.setItem(LS_PW, pw);
   const h = app.querySelector('h1');
   if (h) document.title = h.textContent;
+  const fab = document.getElementById('findfab');
+  if (fab) fab.style.display = 'flex';
 }
 async function unlock(){
   const pw = document.getElementById('pw').value;
@@ -89,6 +111,70 @@ async function unlock(){
   catch(e) { err.textContent = '密码不对，再试一次'; }
 }
 async function relock(){ localStorage.removeItem(LS_PW); location.reload(); }
+
+/* ---------- 页内查找（手机友好） ---------- */
+let findHits = [], findIdx = -1;
+function toggleFind(){
+  const bar = document.getElementById('findbar');
+  if (!bar) return;
+  const on = getComputedStyle(bar).display === 'none';
+  bar.style.display = on ? 'flex' : 'none';
+  if (on) document.getElementById('findq').focus();
+  else clearFind();
+}
+function clearFind(){
+  const app = document.getElementById('app');
+  if (!app) return;
+  app.querySelectorAll('mark.fx').forEach(m => {
+    const t = document.createTextNode(m.textContent);
+    m.parentNode.replaceChild(t, m);
+  });
+  app.normalize();
+  findHits = []; findIdx = -1;
+  const c = document.getElementById('findcount'); if (c) c.textContent = '';
+}
+function doFind(q){
+  clearFind();
+  if (!q) return;
+  const app = document.getElementById('app');
+  const walker = document.createTreeWalker(app, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  while (walker.nextNode()) {
+    const n = walker.currentNode;
+    if (n.nodeValue && n.nodeValue.trim() && !n.parentNode.closest('#findbar')) nodes.push(n);
+  }
+  const lower = q.toLowerCase();
+  for (const node of nodes) {
+    const text = node.nodeValue, tl = text.toLowerCase();
+    let idx = 0; const local = [];
+    while ((idx = tl.indexOf(lower, idx)) !== -1) { local.push(idx); idx += lower.length; }
+    if (!local.length) continue;
+    const frag = document.createDocumentFragment();
+    let last = 0;
+    for (const i of local) {
+      if (i > last) frag.appendChild(document.createTextNode(text.slice(last, i)));
+      const m = document.createElement('mark');
+      m.className = 'fx'; m.textContent = text.slice(i, i + q.length);
+      frag.appendChild(m); last = i + q.length;
+    }
+    if (last < text.length) frag.appendChild(document.createTextNode(text.slice(last)));
+    node.parentNode.replaceChild(frag, node);
+  }
+  findHits = Array.from(app.querySelectorAll('mark.fx'));
+  const c = document.getElementById('findcount');
+  if (c) c.textContent = findHits.length ? `1/${findHits.length}` : '无匹配';
+  if (findHits.length) { findIdx = 0; jumpFind(0); }
+}
+function jumpFind(d){
+  if (!findHits.length) return;
+  if (d !== 0) findIdx = (findIdx + d + findHits.length) % findHits.length;
+  const el = findHits[findIdx];
+  findHits.forEach(h => h.style.background = '');
+  el.style.background = '#ffd166';
+  el.scrollIntoView({block:'center', behavior:'smooth'});
+  const c = document.getElementById('findcount');
+  if (c) c.textContent = `${findIdx+1}/${findHits.length}`;
+}
 (async function(){
   const saved = localStorage.getItem(LS_PW);
   if (saved) {
