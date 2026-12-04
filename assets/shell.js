@@ -20,6 +20,7 @@ function show(htmlText, pw){
   app.innerHTML = htmlText;
   app.style.display = 'block';
   document.getElementById('lock').style.display = 'none';
+  const boot = document.getElementById('boot'); if (boot) boot.style.display = 'none';
   if (pw) localStorage.setItem(LS_PW, pw);
   const h = app.querySelector('h1');
   if (h) document.title = h.textContent;
@@ -147,12 +148,22 @@ function jumpFind(d){
 }
 (async function(){
   const saved = localStorage.getItem(LS_PW);
+  // 加载慢时给反馈，避免用户以为卡死
+  const _bt = setTimeout(function(){
+    const tip = document.getElementById('boottip');
+    const boot = document.getElementById('boot');
+    if (tip && boot && boot.style.display !== 'none') {
+      tip.textContent = '仍在加载…网络慢时可稍候，或刷新重试';
+    }
+  }, 5000);
   if (saved) {
     let txt = null;
     try { txt = await tryDecrypt(saved); } catch(e) { localStorage.removeItem(LS_PW); }
-    if (txt !== null) { show(txt, null); return; }
+    if (txt !== null) { clearTimeout(_bt); show(txt, null); return; }
   }
   document.getElementById('lock').style.display = 'block';
+  clearTimeout(_bt);
+  const boot = document.getElementById('boot'); if (boot) boot.style.display = 'none';
   const inp = document.getElementById('pw');
   inp.focus();
   inp.addEventListener('keydown', e => { if (e.key === 'Enter') unlock(); });
