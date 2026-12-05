@@ -69,6 +69,84 @@ mark.fx{background:#ffe9a8;color:inherit;padding:0}
 mark.kw{background:#ff9f1a;color:#000;padding:0 .12em;border-radius:2px;font-weight:700;-webkit-text-fill-color:#000}
 </style>
 </head><body>
+<!-- STAR_SYSTEM_START -->
+<style>
+.star-btn{position:fixed;right:1.1em;bottom:8.6em;width:3.1em;height:3.1em;border-radius:50%;border:0;font-size:1.2em;cursor:pointer;z-index:61;display:none;align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(0,0,0,.22);background:#fff;color:#bbb}
+.star-btn.on{background:#e6a700;color:#fff}
+.pitem.starred .star,.plist li.starred .star{color:#e6a700;margin-right:.3em}
+.pitem.starred{background:#fffaf0}
+</style>
+<div id="starbtn" class="star-btn" title="标星（再点取消）">☆</div>
+<script>
+/* 星标：localStorage yg_starred = [{id:"53", tm: 1730000000000}, ...]
+   重标即更新 tm → 排序时按 tm 倒序，最新标的置顶。
+   不依赖后端，不需要构建站点或发布。 */
+const SKEY='yg_starred';
+function sLoad(){try{return JSON.parse(localStorage.getItem(SKEY)||'[]')}catch(e){return[]}}
+function sSave(a){localStorage.setItem(SKEY,JSON.stringify(a))}
+function sHas(id){return sLoad().findIndex(x=>String(x.id)===String(id))}
+function sToggle(id){
+  let a=sLoad(), i=sHas(id);
+  if(i>=0){ a.splice(i,1); }
+  else { a.push({id:String(id), tm:Date.now()}); }
+  sSave(a);
+  return i<0;
+}
+// 详情页：从 URL 取文献 id（.../papers/53.html），显示★按钮
+function sPaperId(){
+  const m=location.pathname.match(/\/papers\/(\d+)\.html/);
+  return m?m[1]:'';
+}
+function sInitBtn(){
+  const id=sPaperId(), btn=document.getElementById('starbtn');
+  if(!id||!btn) return;
+  const on=sHas(id)>=0;
+  btn.textContent=on?'★':'☆';
+  btn.classList.toggle('on',on);
+  btn.style.display='flex';
+  btn.onclick=function(){
+    const now=sToggle(id);
+    btn.textContent=now?'★':'☆';
+    btn.classList.toggle('on',now);
+  };
+}
+// 主题页/子主题页：读星标，把 .pitem / .plist li 里的文献按星标置顶 + 加★
+function sReorder(){
+  const wrap=document.getElementById('tlist')||document.querySelector('.plist');
+  if(!wrap) return;
+  const starred=sLoad();
+  const tmOf={}; starred.forEach(x=>tmOf[String(x.id)]=x.tm||0);
+  const nodes=Array.from(wrap.querySelectorAll('a.pitem, li'));
+  nodes.forEach(n=>{
+    const m=(n.textContent||'').match(/\[(\d+)\]/);
+    const id=m?m[1]:'';
+    if(id && tmOf[id]){
+      if(!n.querySelector('.star')){
+        const s=document.createElement('span'); s.className='star'; s.textContent='★';
+        n.insertBefore(s,n.firstChild);
+      }
+      n.classList.add('starred');
+      n.dataset.stm=tmOf[id];
+    }
+  });
+  // 稳定重排：有星标的按 tm 倒序在前，其余保持原顺序
+  const marked=nodes.filter(n=>n.dataset.stm).sort((a,b)=>(+b.dataset.stm)-(+a.dataset.stm));
+  const rest=nodes.filter(n=>!n.dataset.stm);
+  marked.concat(rest).forEach(n=>wrap.appendChild(n));
+}
+// 加密页面渲染后回调（与摘抄系统同一机制）
+(function(){
+  const prev=window.__afterShow;
+  window.__afterShow=function(){
+    if(typeof prev==='function') prev();
+    sInitBtn(); sReorder();
+  };
+  // 兼容非加密/直接渲染
+  if(document.readyState==='complete'){ sInitBtn(); sReorder(); }
+})();
+</script>
+<!-- STAR_SYSTEM_END -->
+
 
 <!-- GLOBAL_NAV_START -->
 <style>
@@ -84,8 +162,8 @@ body{padding-top:2.4em}
 <div id="gnav">
  <a href="https://sukaman.github.io/library/" class="cur-lib">书库</a>
  <a href="https://sukaman.github.io/lit-archive/" class="cur-arch">文献档案</a>
- <a href="https://sukaman.github.io/library/find.html?v=1796452476">检索</a>
- <a href="https://sukaman.github.io/lit-archive/quotes.html?v=1796452476">我的摘抄</a>
+ <a href="https://sukaman.github.io/library/find.html?v=1796455484">检索</a>
+ <a href="https://sukaman.github.io/lit-archive/quotes.html?v=1796455484">我的摘抄</a>
 </div>
 <script>
 (function(){
@@ -117,7 +195,7 @@ body{padding-top:2.4em}
   <button onclick="jumpFind(1)">↓</button>
   <button onclick="toggleFind()">✕</button>
 </div>
-<script id="payload" type="application/json">{"iv": "/kXYvcpYZ6lf6vR/", "data": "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", "salt": "mHCN79aHAVFPxxXAph+VPg==", "iter": 600000}</script>
+<script id="payload" type="application/json">{"iv": "tqBr5fZvleyVPmJv", "data": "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", "salt": "mHCN79aHAVFPxxXAph+VPg==", "iter": 600000}</script>
 
 <!-- QUOTE_SYSTEM_START -->
 <style>

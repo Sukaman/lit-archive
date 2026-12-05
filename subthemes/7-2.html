@@ -61,6 +61,84 @@ mark.fx{background:#ffe9a8;color:inherit;padding:0}
 mark.kw{background:#ff9f1a;color:#000;padding:0 .12em;border-radius:2px;font-weight:700;-webkit-text-fill-color:#000}
 </style>
 </head><body>
+<!-- STAR_SYSTEM_START -->
+<style>
+.star-btn{position:fixed;right:1.1em;bottom:8.6em;width:3.1em;height:3.1em;border-radius:50%;border:0;font-size:1.2em;cursor:pointer;z-index:61;display:none;align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(0,0,0,.22);background:#fff;color:#bbb}
+.star-btn.on{background:#e6a700;color:#fff}
+.pitem.starred .star,.plist li.starred .star{color:#e6a700;margin-right:.3em}
+.pitem.starred{background:#fffaf0}
+</style>
+<div id="starbtn" class="star-btn" title="标星（再点取消）">☆</div>
+<script>
+/* 星标：localStorage yg_starred = [{id:"53", tm: 1730000000000}, ...]
+   重标即更新 tm → 排序时按 tm 倒序，最新标的置顶。
+   不依赖后端，不需要构建站点或发布。 */
+const SKEY='yg_starred';
+function sLoad(){try{return JSON.parse(localStorage.getItem(SKEY)||'[]')}catch(e){return[]}}
+function sSave(a){localStorage.setItem(SKEY,JSON.stringify(a))}
+function sHas(id){return sLoad().findIndex(x=>String(x.id)===String(id))}
+function sToggle(id){
+  let a=sLoad(), i=sHas(id);
+  if(i>=0){ a.splice(i,1); }
+  else { a.push({id:String(id), tm:Date.now()}); }
+  sSave(a);
+  return i<0;
+}
+// 详情页：从 URL 取文献 id（.../papers/53.html），显示★按钮
+function sPaperId(){
+  const m=location.pathname.match(/\/papers\/(\d+)\.html/);
+  return m?m[1]:'';
+}
+function sInitBtn(){
+  const id=sPaperId(), btn=document.getElementById('starbtn');
+  if(!id||!btn) return;
+  const on=sHas(id)>=0;
+  btn.textContent=on?'★':'☆';
+  btn.classList.toggle('on',on);
+  btn.style.display='flex';
+  btn.onclick=function(){
+    const now=sToggle(id);
+    btn.textContent=now?'★':'☆';
+    btn.classList.toggle('on',now);
+  };
+}
+// 主题页/子主题页：读星标，把 .pitem / .plist li 里的文献按星标置顶 + 加★
+function sReorder(){
+  const wrap=document.getElementById('tlist')||document.querySelector('.plist');
+  if(!wrap) return;
+  const starred=sLoad();
+  const tmOf={}; starred.forEach(x=>tmOf[String(x.id)]=x.tm||0);
+  const nodes=Array.from(wrap.querySelectorAll('a.pitem, li'));
+  nodes.forEach(n=>{
+    const m=(n.textContent||'').match(/\[(\d+)\]/);
+    const id=m?m[1]:'';
+    if(id && tmOf[id]){
+      if(!n.querySelector('.star')){
+        const s=document.createElement('span'); s.className='star'; s.textContent='★';
+        n.insertBefore(s,n.firstChild);
+      }
+      n.classList.add('starred');
+      n.dataset.stm=tmOf[id];
+    }
+  });
+  // 稳定重排：有星标的按 tm 倒序在前，其余保持原顺序
+  const marked=nodes.filter(n=>n.dataset.stm).sort((a,b)=>(+b.dataset.stm)-(+a.dataset.stm));
+  const rest=nodes.filter(n=>!n.dataset.stm);
+  marked.concat(rest).forEach(n=>wrap.appendChild(n));
+}
+// 加密页面渲染后回调（与摘抄系统同一机制）
+(function(){
+  const prev=window.__afterShow;
+  window.__afterShow=function(){
+    if(typeof prev==='function') prev();
+    sInitBtn(); sReorder();
+  };
+  // 兼容非加密/直接渲染
+  if(document.readyState==='complete'){ sInitBtn(); sReorder(); }
+})();
+</script>
+<!-- STAR_SYSTEM_END -->
+
 
 <!-- GLOBAL_NAV_START -->
 <style>
@@ -76,8 +154,8 @@ body{padding-top:2.4em}
 <div id="gnav">
  <a href="https://sukaman.github.io/library/" class="cur-lib">书库</a>
  <a href="https://sukaman.github.io/lit-archive/" class="cur-arch">文献档案</a>
- <a href="https://sukaman.github.io/library/find.html?v=1796452476">检索</a>
- <a href="https://sukaman.github.io/lit-archive/quotes.html?v=1796452476">我的摘抄</a>
+ <a href="https://sukaman.github.io/library/find.html?v=1796455485">检索</a>
+ <a href="https://sukaman.github.io/lit-archive/quotes.html?v=1796455485">我的摘抄</a>
 </div>
 <script>
 (function(){
@@ -109,7 +187,7 @@ body{padding-top:2.4em}
   <button onclick="jumpFind(1)">↓</button>
   <button onclick="toggleFind()">✕</button>
 </div>
-<script id="payload" type="application/json">{"iv": "xakS4kNl+foh3gPI", "data": "lTNtAscF2JHXCzNBlBfzxY3q8QwVLkPo5G9Okq5kOiMX3ed0DpaNkm8nMGaYWjjgozYo34k7O2+eAxKaEKKDNXJd4LmpP8ztwwUJA3GfqxL1MqPzKbp05fxAhwqNsXnRq1lTYFWqFq52mdvez5yNEh0lgu1vlFTf0AUjN8QyfefVFB+LiMj9htj6ba3k2a0Uq/H/mOQ9JEOip1rzeVBmsiMR2Zg9g3cMFkm94vxYmsyKIt5xU6YiY2FMZw5K0WCG+S2uASGDTr+Z3gV0IdtHZ16SGtwbf67ChT2SutOvSaIYF2O7a166ZNuSXHADJ0Gd7L3LBTkYYSIzhSVREBZVPIPcsGsbkjTdEqBExFp3FFBCnOhXuRkwnHHcjLA2mZauSbm5d37O+BRq0gEKZuNO8NchodrvdJktThy2ED2ccM51tTaQWniDPPzC5AtDTXFcm61RN5o/ZUYsaFOoBdbKZp+iZOoEqdMdMVqrdvMPTXCKv2wvcRUuuhpRI5IcUlxvlXqEGOODOS9SxByDZF0HTII4GZ4hO1eb9eX5ncD0FKJxKWW2DPlew5QyafmgjvbtUyQ8683B1hdPoLZmn1GufsA+1u26oNHWwXP91gAdNFabuxhXLEfPuY85VpAFag03gVZPOIZLBaryjoTdnKvdRtOgWhk29ReMQr0p8G9cV0fPgHOjs6gaEeqZLv9wxJ7RqAk7YC1G83CZuh7/OLbbp+8tkm+0XFi30kUa17Oi3Tr0tJWw6Qf6DHfutLhmFd4WCNgDnI/Kh2CaG3wmRXPILDUdmslkNc2W3AOnx9U4VqVxFm3TU1weFG4g3B/q6xN1kvyqn/PjKPF24rD93RffWbHFQso2z7gDI12ji8wIGa7KnmC0mL631296tN+nSFXAfWpvOkDexbSTNqxxTzniloEDwpeOzHn2LE4/vX2FOE472REjthAJFwCI5hwgs/4cuggPW7h/del2TqL8pNbk1mYIpk9Pml/nSNOgkPVXGDtzzEmKRSSKHINo/9LY1v3MVbtUw/DMnaeQTTSxs8cvGA==", "salt": "mHCN79aHAVFPxxXAph+VPg==", "iter": 600000}</script>
+<script id="payload" type="application/json">{"iv": "zy+ye6n0zAcTaHfk", "data": "EdbqLlGGbaPc++Eclyj2RqFNmf1w219M48N/0Cz+6yzeRWOot7Lm5/6FN9sSJFEu8o07S1CbKV1iWUORmfYW2c7XuI90alSWtIstGm9jexlq2jkN+gou9f89fIAsI6F6Lp9H3fGrDa6T37bN1CsY++o2qG6ivIBPVAdkCGvVfj/s+kRofl59fsZxOV6BGC3TG49BYiISKTRV7SKhsCwZEJTbvDLirprO7JALhiZEZlPKBosBTrm+KDn1q0cC4K3zBt7S54gWgd9mrJOrvBevV1pXkUuwZCfxGrokYPqUqPJwDe1qep9xImqba4bZlR6Z3qDZ7Xrq7OncToDndxUjQRuwfFqjEsJjPKgm1U+y4i5YetzR3QT9Lgdu+DmbWfgGhVVvijhzgDG9fp6bHeFVxebEr4Zj492yvvaMIHAuTKyQ7V5/sVALzT7ZrlVSto1UdeVYU/iV2JhMbvpOdDnm9KSqkCtpiWMn6RpxBcARXzAAndjLH9yzDJlGUVUMwLvXoV+j5+AGQifAoOO2YDrTfZHxL1cEnSVTMyOzcuE9HYIO1OZ0fnVHZX3MOyV66fxFEY2lnqkJV8yN4125m5gErBNOyHvc/dsavxt0OiP/86nMJoF3O123RIHqhQyWHFAuiGz8pVWg8ZwndTDg0DhDXGHVtsxED3/IgZrk2E7/cL1R7SJkuGudjAYEsODELMd3oy0zj3bK37RiVMaMbgN4BR6mhe4OP1Grkut7EYIVttHAX2KiWYqs9F/O/U+kul+FSAi/1azUfidD1PV5V70V4efU+7NC5qvlIUnbDsOvtQBurZwpbnkwTR5ZFj/kt1T+Dz7Sf0FlCRPzH8l47/dvIUzPQjUHeXLOripaePYmLqlEbwMX3W8hmOfjXdsjHyA2unXqvzYKNS91ZesnXiNJOChPLEGxH+Joq/pEeAmjTInQEjauycC2qLSBYfUI4oLLaJXBBXggC3h6xCCytJu93O6K+NDkCaW7U6XZzdbiyN2Y4uMzZ9+w2zVDA1mXXpd8iMs+z5xOewKR0JuJOp0UaQ==", "salt": "mHCN79aHAVFPxxXAph+VPg==", "iter": 600000}</script>
 
 <!-- QUOTE_SYSTEM_START -->
 <style>
