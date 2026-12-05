@@ -75,74 +75,108 @@ mark.kw{background:#ff9f1a;color:#000;padding:0 .12em;border-radius:2px;font-wei
 .star-btn.on{background:#e6a700;color:#fff}
 .pitem.starred .star,.plist li.starred .star{color:#e6a700;margin-right:.3em}
 .pitem.starred{background:#fffaf0}
+#starst{position:fixed;right:1.1em;bottom:12.4em;font-size:.72em;color:#999;z-index:60;display:none;background:rgba(255,255,255,.9);padding:.15em .5em;border-radius:8px}
 </style>
 <div id="starbtn" class="star-btn" title="标星（再点取消）">☆</div>
+<div id="starst"></div>
 <script>
-/* 星标：localStorage yg_starred = [{id:"53", tm: 1730000000000}, ...]
-   重标即更新 tm → 排序时按 tm 倒序，最新标的置顶。
-   不依赖后端，不需要构建站点或发布。 */
-const SKEY='yg_starred';
+/* 星标：与摘抄共用同一个 Gist（yg_ghtoken/yg_gistid），
+   数据存在该 Gist 的 stars.json 文件里；localStorage yg_starred 是本地镜像。
+   结构：[{id:"53", tm:1730000000000}, ...]，重标更新 tm → 置顶。 */
+const SKEY='yg_starred', G_TOKEN='yg_ghtoken', G_GID='yg_gistid';
 function sLoad(){try{return JSON.parse(localStorage.getItem(SKEY)||'[]')}catch(e){return[]}}
 function sSave(a){localStorage.setItem(SKEY,JSON.stringify(a))}
+function sReady(){return !!(localStorage.getItem(G_TOKEN)&&localStorage.getItem(G_GID))}
 function sHas(id){return sLoad().findIndex(x=>String(x.id)===String(id))}
+
+// 从 Gist 拉 stars.json（与摘抄 gPull 同频，一起同步）
+async function sPull(){
+  if(!sReady()) return false;
+  try{
+    const r=await fetch('https://api.github.com/gists/'+localStorage.getItem(G_GID),
+      {headers:{'Authorization':'Bearer '+localStorage.getItem(G_TOKEN)}});
+    if(!r.ok) return false;
+    const d=await r.json();
+    const f=d.files&&d.files['stars.json'];
+    if(!f) return true;   // gist 里还没有 stars.json，正常（首次）
+    const remote=JSON.parse(f.content||'[]');
+    const local=sLoad(), map={};
+    local.forEach(x=>map[String(x.id)]=x);
+    // 按 tm 取较新：删除操作也带 tm，用 tombstone（{id,tm,del:true}）
+    remote.forEach(x=>{ if(!map[String(x.id)]||(x.tm||0)>(map[String(x.id)].tm||0)) map[String(x.id)]=x; });
+    const merged=Object.values(map).filter(x=>!x.del);
+    sSave(merged);
+    return true;
+  }catch(e){ return false }
+}
+
+// 推 stars.json 到同一个 Gist（PATCH，只改这一个文件，不动 quotes.json）
+async function sPush(){
+  if(!sReady()) return false;
+  try{
+    // 用原始 sLoad() 的带 del 墓碑版本推送，才能同步"取消标星"
+    const arr=JSON.parse(localStorage.getItem(SKEY+'_raw')||'[]');
+    const content=JSON.stringify(arr.length?arr:sLoad());
+    const r=await fetch('https://api.github.com/gists/'+localStorage.getItem(G_GID),{
+      method:'PATCH',
+      headers:{'Authorization':'Bearer '+localStorage.getItem(G_TOKEN),'Content-Type':'application/json'},
+      body:JSON.stringify({files:{'stars.json':{content:content}}})
+    });
+    return r.ok;
+  }catch(e){ return false }
+}
+
+// 标星/取消：写本地 + 推远端
 function sToggle(id){
-  let a=sLoad(), i=sHas(id);
-  if(i>=0){ a.splice(i,1); }
-  else { a.push({id:String(id), tm:Date.now()}); }
-  sSave(a);
-  return i<0;
+  const raw=(()=>{try{return JSON.parse(localStorage.getItem(SKEY+'_raw')||'[]')}catch(e){return[]}})();
+  let a=raw, i=a.findIndex(x=>String(x.id)===String(id)), now;
+  const tm=Date.now();
+  if(i>=0 && !a[i].del){ a[i]={id:String(id),tm:tm,del:true}; now=false; }   // 取消：留墓碑
+  else if(i>=0){ a[i]={id:String(id),tm:tm}; now=true; }                      // 重新标
+  else { a.push({id:String(id),tm:tm}); now=true; }
+  localStorage.setItem(SKEY+'_raw',JSON.stringify(a));
+  sSave(a.filter(x=>!x.del));
+  sPush();   // 异步推，不阻塞 UI
+  return now;
 }
-// 详情页：从 URL 取文献 id（.../papers/53.html），显示★按钮
-function sPaperId(){
-  const m=location.pathname.match(/\/papers\/(\d+)\.html/);
-  return m?m[1]:'';
-}
+
+function sPaperId(){const m=location.pathname.match(/\/papers\/(\d+)\.html/);return m?m[1]:''}
 function sInitBtn(){
   const id=sPaperId(), btn=document.getElementById('starbtn');
   if(!id||!btn) return;
   const on=sHas(id)>=0;
-  btn.textContent=on?'★':'☆';
-  btn.classList.toggle('on',on);
-  btn.style.display='flex';
-  btn.onclick=function(){
-    const now=sToggle(id);
-    btn.textContent=now?'★':'☆';
-    btn.classList.toggle('on',now);
-  };
+  btn.textContent=on?'★':'☆'; btn.classList.toggle('on',on); btn.style.display='flex';
+  btn.onclick=function(){const now=sToggle(id);btn.textContent=now?'★':'☆';btn.classList.toggle('on',now)};
 }
-// 主题页/子主题页：读星标，把 .pitem / .plist li 里的文献按星标置顶 + 加★
 function sReorder(){
   const wrap=document.getElementById('tlist')||document.querySelector('.plist');
   if(!wrap) return;
-  const starred=sLoad();
-  const tmOf={}; starred.forEach(x=>tmOf[String(x.id)]=x.tm||0);
+  const starred=sLoad(), tmOf={}; starred.forEach(x=>tmOf[String(x.id)]=x.tm||0);
   const nodes=Array.from(wrap.querySelectorAll('a.pitem, li'));
   nodes.forEach(n=>{
-    const m=(n.textContent||'').match(/\[(\d+)\]/);
-    const id=m?m[1]:'';
-    if(id && tmOf[id]){
-      if(!n.querySelector('.star')){
-        const s=document.createElement('span'); s.className='star'; s.textContent='★';
-        n.insertBefore(s,n.firstChild);
-      }
-      n.classList.add('starred');
-      n.dataset.stm=tmOf[id];
+    const m=(n.textContent||'').match(/\[(\d+)\]/); const id=m?m[1]:'';
+    if(id&&tmOf[id]){
+      if(!n.querySelector('.star')){const s=document.createElement('span');s.className='star';s.textContent='★';n.insertBefore(s,n.firstChild)}
+      n.classList.add('starred'); n.dataset.stm=tmOf[id];
     }
   });
-  // 稳定重排：有星标的按 tm 倒序在前，其余保持原顺序
   const marked=nodes.filter(n=>n.dataset.stm).sort((a,b)=>(+b.dataset.stm)-(+a.dataset.stm));
   const rest=nodes.filter(n=>!n.dataset.stm);
   marked.concat(rest).forEach(n=>wrap.appendChild(n));
 }
-// 加密页面渲染后回调（与摘抄系统同一机制）
+function sStatus(){
+  const el=document.getElementById('starst'); if(!el) return;
+  if(sReady()){el.textContent='★ 已同步';el.style.display='block'}
+}
+// 页面渲染后：先拉远端，再重排
+async function sBoot(){
+  if(sReady()) await sPull();
+  sInitBtn(); sReorder(); sStatus();
+}
 (function(){
   const prev=window.__afterShow;
-  window.__afterShow=function(){
-    if(typeof prev==='function') prev();
-    sInitBtn(); sReorder();
-  };
-  // 兼容非加密/直接渲染
-  if(document.readyState==='complete'){ sInitBtn(); sReorder(); }
+  window.__afterShow=function(){ if(typeof prev==='function')prev(); sBoot() };
+  if(document.readyState==='complete') sBoot();
 })();
 </script>
 <!-- STAR_SYSTEM_END -->
@@ -162,8 +196,8 @@ body{padding-top:2.4em}
 <div id="gnav">
  <a href="https://sukaman.github.io/library/" class="cur-lib">书库</a>
  <a href="https://sukaman.github.io/lit-archive/" class="cur-arch">文献档案</a>
- <a href="https://sukaman.github.io/library/find.html?v=1796455484">检索</a>
- <a href="https://sukaman.github.io/lit-archive/quotes.html?v=1796455484">我的摘抄</a>
+ <a href="https://sukaman.github.io/library/find.html?v=1796456074">检索</a>
+ <a href="https://sukaman.github.io/lit-archive/quotes.html?v=1796456074">我的摘抄</a>
 </div>
 <script>
 (function(){
@@ -195,7 +229,7 @@ body{padding-top:2.4em}
   <button onclick="jumpFind(1)">↓</button>
   <button onclick="toggleFind()">✕</button>
 </div>
-<script id="payload" type="application/json">{"iv": "mse5J8r/IIJ1+w9g", "data": "XuNgc4jm43fi0xOtyt3PXy0wt/vZm66eTC++Bnf+FZAZ+PzjWKL1lAvZt8U5GbVwHG4TqGscrQIzPGLsxq4CUwr+nPSflepIj3NJyG/1102Yw7UUrVjn0I1myPZOIgKrLi0YJRW0/hM2v4alJrTZ7eHlrOhq1OsOZ4Zn3yjgXYsCSxpzWq9QrRf9J0AMpf17CIRnW0DDtyai3HuxrkF7CWc6DwdR8MZaADYuI+vfgsiMzUwfjp3gg+bdVeFjCe/H4Ca9e2tM+C7/l1plJIQGxvkAVsqPy4caknviD7HrnmFbocevVk/GfUYnLrIf9R4JJGHrtHneNo2vk5hjerY/WKGDGJa5nYvI8Ie/VS8no4+KzVt9sGptWHXAmNmOYqeS2cXsMymSauwLyTeTVNaUB3dfReC9ysfltAl2ZAdO2V+mS9VG3ky0lEZr81yk++c0PyrrsHmYIzHgpbT9ujHeX3MxZvUUBfrOP8d/m8VLo/xYqnJu8F0D7t4GEMpNU9hCg+SYaIsqmjZwYohEZPqgFXPjebtM4ceoJ6XtSldtYXm2BGPZ7RbTnWiYLQeQptZHUZnwfRxvCyU0CWGKGAfT2eLLb6+jZlb+0pxpVPoxNLiPj9TIlHaq7fLngxGn8dwmXm9HyTERz0/F1WYXvJ2SdbAuUM55JxWEEzI9UZtm9/7ZANHx/KDNdc4RykTb9o4yVsIuYZD0gki/Z/UZUY9DCJ4yXsDSgaymldWe7Um4A20mvqJGVYqloDalrsOUynbyROBo/+qogFI5ZGurGalBchXwIfpjYEEOLtHPJn0MUERBzq6TDyArbHdSeKrhOt/J6Jx5SDc41EkmeL/LzN1m7Z0IRDgvio+n1olHi/Ht2T4trEQwW6BtiqHoPv49Qwv6blhwv7ht+meXvay1J7F7FMbMV0x8tkRy33XT3G37qWykhIbu5hv9qWVZbCm60J74lMhMxcPWzoEoVWIcpinhKb6+T//6S6bVFT34k7apVH01e3lo8TPnw2ECTHR7kKda0vtAvW1CnEucsDkpNAI809TSr1oTmZINaDUR3dbvck4/QakX02+/6IkKDqgu4+8ddUErS8Y1Be4gow7r/sbbPrhK/TWywMZdGa/emaC5rdw/CrOrnNhAJiNR//DlOV/N9IFW+etkmTYE68pDjYkvYN+DKSrMRz0wwd/2plXu5uF8gLYduwn68dOVMh90yH9i7Leyhty6NeIBzq41MpSK/IQpQpl7OfbtxUGKNyHPZ88oaHn1IlMpypWS1LFMm8I6vOXtiZIH7F9O2Lwq82BuBFE6pjhZqpoaRWkxBmmFcLnufzpG6exN5krx81Ev+hkEhRpYfzAPAeY8Ymo7DfaxOtUoQ95x3Zp1QYsiWX06HuM50BwfS7xYmbrAv9Rfbqyl4Ip9qkoPm3MmblA7ZKaO9ZLP6PkRO4ul9h5h3zc+kkqsKx0DeAxdfhM+imtrLDCaw+FFBQYdsavr3dTPLwbp7DTof6jbe+mW1ji9V2Vc/wFmZa7pqn1/Lnaz1WRXYezw7JC9btN8a/+dmUSkW349LNy/XVYLqj8V8b7LYF8N0+VitThOmiCOF/1RqDnJKWt+m5pFlco+2YzG5KN3pk+cF2iUrNzMwMzhyxzric/mYi34L5o6EyBZqWiT2n1vqLzqKgGrnuhhjvrdJrnAtfCFsEWzpvthVCr9DQlzH+F0/bQUyfXtTFOkB5CAOD+ooTslhfzhOdwB0V7YT3qgGpiUb8NsjJp1tpazgibESqJFAZNTQYGfVZRy5MLnk6iZK+di817H40svrcAnj2ipcoqb04J/dN06MdEqVvZFukqVU0jnLEFW07E2BS07POpNgtQ8tP6ePOONBrJ14Ztlz8RWrYdT52lzx+F+skTysA0zEQNanNn1t4fZOXRxhlMWrrltXbthFHvDyPfWJCg7AH19ESaHtk1nk5ARvRF0MVhxvMOAf0vIXIJSEri24wpPWTNr7+NuVUX/Z+GQOiaV/s0BKYYMUNyqM9WWrEqzT6KCYsGfrHG9PapMPEXxEfoV9BrpCcIzvqxFf/KE5XTs4mz/Ki0NfCB+tmNZp+eeMQDV38GKpGSC3e8fj4oEFtrS3jQnEFjsZN0+AE2wpeyFIiyXJILD/P2RhoDd06gvNs7Ns4P6W2QV40KTWQZC6UXuC/8=", "salt": "mHCN79aHAVFPxxXAph+VPg==", "iter": 600000}</script>
+<script id="payload" type="application/json">{"iv": "v2saAryfs7yrNOO2", "data": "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", "salt": "mHCN79aHAVFPxxXAph+VPg==", "iter": 600000}</script>
 
 <!-- QUOTE_SYSTEM_START -->
 <style>
