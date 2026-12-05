@@ -121,7 +121,7 @@ async function sPull(){
 
 // 统一推送：stars + reading 一起提交（PATCH 不动 quotes.json）
 let pushTimer=null;
-async function syncPush(){
+async function sPushAll(){
   if(!sReady()) return false;
   try{
     const starsRaw=JSON.parse(localStorage.getItem(SKEY+'_raw')||'[]');
@@ -138,7 +138,7 @@ async function syncPush(){
     return r.ok;
   }catch(e){ return false }
 }
-function pushSoon(){clearTimeout(pushTimer);pushTimer=setTimeout(syncPush,2500)}
+function pushSoon(){clearTimeout(pushTimer);pushTimer=setTimeout(sPushAll,2500)}
 
 // 标星/取消：写本地 + 推远端
 function sToggle(id){
@@ -236,9 +236,12 @@ async function sBoot(){
   sInitBtn(); sReorder(); rInit(); rMarkRead(); sStatus();
 }
 (function(){
-  const prev=window.__afterShow;
-  window.__afterShow=function(){ if(typeof prev==='function')prev(); sBoot() };
-  if(document.readyState==='complete') sBoot();
+  // 档案站用 __afterShow，书库站用 afterRender —— 两边都挂，别覆盖原函数
+  const prevA=window.__afterShow;
+  window.__afterShow=function(){ if(typeof prevA==='function')prevA(); sBoot() };
+  const prevR=window.afterRender;
+  window.afterRender=function(){ if(typeof prevR==='function')prevR(); sBoot() };
+  if(document.readyState==='complete') setTimeout(sBoot,100);
 })();
 </script>
 <!-- STAR_SYSTEM_END -->
@@ -258,8 +261,8 @@ body{padding-top:2.4em}
 <div id="gnav">
  <a href="https://sukaman.github.io/library/" class="cur-lib">书库</a>
  <a href="https://sukaman.github.io/lit-archive/" class="cur-arch">文献档案</a>
- <a href="https://sukaman.github.io/library/find.html?v=1796460467">检索</a>
- <a href="https://sukaman.github.io/lit-archive/quotes.html?v=1796460467">我的摘抄</a>
+ <a href="https://sukaman.github.io/library/find.html?v=1796461620">检索</a>
+ <a href="https://sukaman.github.io/lit-archive/quotes.html?v=1796461620">我的摘抄</a>
 </div>
 <script>
 (function(){
@@ -291,7 +294,7 @@ body{padding-top:2.4em}
   <button onclick="jumpFind(1)">↓</button>
   <button onclick="toggleFind()">✕</button>
 </div>
-<script id="payload" type="application/json">{"iv": "xqt9+cR4x81YCvyZ", "data": "sG/DP4AvH8T2Vepkpe68ONuQiWcoGJ3AgEGYa8RZAPwdJ1fPfy5KFuqR5opN0/33hcfqIG3QQo+/QgCGQTLqnUsamytngo5ZWf5wgh1qzVjedw1/VGKX/i5IKudDi8A7mftfublyMDUxsd0Ih3l939MllPJcw8mHbgNen5/kO8O5lqH3mqgut6j3TGTKmHNov693d0925MfmWONEInwhTiWoe2Cw+kngQx3JHgd1w8csYb+Ei+KRF7nflG1HL37ANqm3Uinz88g+ruToMheVvU3KNQdxPQpv6fXQRifWkJJqKsWQfTG5MiJ+ImkaR1iEcsZHHOb+Sm/CSHUwr3dBrvvPns8FMuL8P7Gbl4ue8fk0xBK1eeRJMwtkhuHPV+PNtSpuG/5mk86rxPQBaudeBSkx3gWyCHToLjS/SDqVgrTPU03mNnglzHPryGFgnNVyqoMVNaqxw0xInj4LOmF8io5WFGPBg5pqtm5FxWhGIXFJzas15D73ZcSTAQVcWRG3sD5VfVzis487rL9BHYAhU8A+RHA54pTbrAb0/KHU8/ll/891cC2XRlK3VR57JalcQIu7v4/Yex6GDOwzIuIoUFKsNQELw3LKoM5XQObBz3Okvp3c3imQLZmqw66hu6VUM5NFyibHDizlQUSV8XXvVMF9581aQ++M3P5kcXFv6VvCfP/tGiDwTsPK01L6mKXvQHexAi1pVmYKjhvxTyjAyhb29tsUcGIzOBOGhFwd+ui2Oc5tdwB1nSO6SdNhl2CK4/X2Qgp4VhemFssfRy5S0tn4DuLgBOoW8KlVsnH37sEBQMZ2++NRHNL+Wsj9Qro2fbch/xzRZUgE/nKNE9cVF9Bw8rkGGCBdvLn8IAZOZkKc2GJdVRkyzIVZqGcK7crK53iLg/wmrqgkr1NK18R8L0ONoWbkM9E=", "salt": "mHCN79aHAVFPxxXAph+VPg==", "iter": 600000}</script>
+<script id="payload" type="application/json">{"iv": "mgfQVupZZCBVB0j/", "data": "KxJSRSE9kKlNIKd+BBd7Y6hnEn0DvE6Z1yV47bS+JPSyb0XvAq0t/DwKCRkujGAHJs9kw7Jjh2c61aUZhuwA9AJNISmQ4Z7kRtnK3E0WEFWPmONPbumbEw0y55Z3C1BFRNEaSYIMxh92G97/Zy0Y8hB3DD6vCmIYqRv+qUSszXpaf5dWJ4LIgWc/Y3Fn3ShAo+xzXzX0Q0ztN/wXmVUx+sNgJn1hqQ/U3ztq4GkhgqOUQbIzUhBE1MNoqxXuJjB30HbhdLcXXciHD0wQvqJeGbTnhE8KufbvnpNIm9DgTPTnl9kiE4SXyzwIt7tiCD8UJcMO+c3tzWvMFHwb16Y/mEyhtQZsJbZ62PigSVGuxkTzlVMxLZAOONZtZ+zAIIPC6fKUpQDzpAxwmWgnNDk//kojXAAQMhBtkD/aWsgjeN9FdggKGYKvM0KUPRhIZApKH/obLyLGuY9TY67o7iTiqgxa9uD+6ThgNDnPxu14COKJI61CT4iVwUmTAx5hDr0B4fP/98e0kP/P/T6wfWX9zP7qX817egVI5r0tIPe+ZdckYqDi0yzTHNx+kVWHD6BQDw3R5sJWe7qE8UDFYXCJTSg+pDrJLK0Rfp1m9JRMHaOETuXUtEJhAOMYTtiX1ROT6wbhouk8n+FujWEz8yhRNBpcaWDcyW2ylJuR2zepx8859+M8IqHBbPlGyUgPMXMFQvSjSSv5T4GbGiyaDmGvXCn4a3BCmcLOhAvZfI+iCak+rWUfLWU18YA/eCz1scs4zOHKlg6OsAuGfYt6fBiazzYNerTDr4K/tHTjAMe5aa8GBkVH7uAiT+KUE2/q3t0vSFVSydsnG7AdYT3VoeYxagcHgPfjiZtNLI5lWQcMD9avc+EHHVWkwO1UzjDpLW62nzvvJb+444YYQsiD98fngR5mBWt3jvE=", "salt": "mHCN79aHAVFPxxXAph+VPg==", "iter": 600000}</script>
 
 <!-- QUOTE_SYSTEM_START -->
 <style>

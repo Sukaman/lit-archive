@@ -121,7 +121,7 @@ async function sPull(){
 
 // 统一推送：stars + reading 一起提交（PATCH 不动 quotes.json）
 let pushTimer=null;
-async function syncPush(){
+async function sPushAll(){
   if(!sReady()) return false;
   try{
     const starsRaw=JSON.parse(localStorage.getItem(SKEY+'_raw')||'[]');
@@ -138,7 +138,7 @@ async function syncPush(){
     return r.ok;
   }catch(e){ return false }
 }
-function pushSoon(){clearTimeout(pushTimer);pushTimer=setTimeout(syncPush,2500)}
+function pushSoon(){clearTimeout(pushTimer);pushTimer=setTimeout(sPushAll,2500)}
 
 // 标星/取消：写本地 + 推远端
 function sToggle(id){
@@ -236,9 +236,12 @@ async function sBoot(){
   sInitBtn(); sReorder(); rInit(); rMarkRead(); sStatus();
 }
 (function(){
-  const prev=window.__afterShow;
-  window.__afterShow=function(){ if(typeof prev==='function')prev(); sBoot() };
-  if(document.readyState==='complete') sBoot();
+  // 档案站用 __afterShow，书库站用 afterRender —— 两边都挂，别覆盖原函数
+  const prevA=window.__afterShow;
+  window.__afterShow=function(){ if(typeof prevA==='function')prevA(); sBoot() };
+  const prevR=window.afterRender;
+  window.afterRender=function(){ if(typeof prevR==='function')prevR(); sBoot() };
+  if(document.readyState==='complete') setTimeout(sBoot,100);
 })();
 </script>
 <!-- STAR_SYSTEM_END -->
@@ -258,8 +261,8 @@ body{padding-top:2.4em}
 <div id="gnav">
  <a href="https://sukaman.github.io/library/" class="cur-lib">书库</a>
  <a href="https://sukaman.github.io/lit-archive/" class="cur-arch">文献档案</a>
- <a href="https://sukaman.github.io/library/find.html?v=1796460467">检索</a>
- <a href="https://sukaman.github.io/lit-archive/quotes.html?v=1796460467">我的摘抄</a>
+ <a href="https://sukaman.github.io/library/find.html?v=1796461620">检索</a>
+ <a href="https://sukaman.github.io/lit-archive/quotes.html?v=1796461620">我的摘抄</a>
 </div>
 <script>
 (function(){
@@ -291,7 +294,7 @@ body{padding-top:2.4em}
   <button onclick="jumpFind(1)">↓</button>
   <button onclick="toggleFind()">✕</button>
 </div>
-<script id="payload" type="application/json">{"iv": "l2ENdXxUobisBS1G", "data": "mSj8IuZu4hSrP8mXg4z+myxWjwygJ4ai5QGIHEARWMwukeiY1iAMKdLcTJT9jcfSX0utQfsKYrrrlgRnoEw+DI3oAf6v5vak2GNdlU1o9XLwGy0lDjbc6MoWodCKLG+uoCKpFKKWoPpuXxji7BycablVf7gYDVHBROux539wo8kgdyEpEtIMPdWQD3C2iO9JfjhVWmnforV0g5kPfuKkYf8GzH0EOR8Eeg/Ia6qfw0qHNMCEFEftX/qioFRtzpcxeIl4qS3yJw4wBus0aLfhLrL8g3GdSkFGsKevsX7bNTOQPH4pmxP8S4ExpwHNTLn4Ba4L3PJ0Up6TmqNmJDOdSpN864afQzxoCoK2hnC+pgAYiEoFpcP2ubirYJoVvViWQOdCCzz2gcD1VnyrDKB3xSxR2KYdR6IVFQyg62y8MxlSYYDQ4EHU/I1yta2w4Y+5gpAkShoJMcJ2JJN4RUvZI2AUB5PN9T+T2/Nz/WQfN3jYlVYuy+pFwiM/Urj6kpQQEyvIkCT2Em38TMs4P8gjnW5h65WBxtan3r4RBVbkATXO4Uqa9LfqvzZxxXJ1ZgEAfTnYrUoUwgDTyaH2zC8Hy+EfA6Cr61AE5+4naPxd0tXZNL+yRYt0LAPtQj+g0GrZJhUG09nMG6Vl76Qbenla1+0g4E7oA2RXkb+2EprPzJCW5zFBdoYDAmYoQkPIcduLm9qWp3bSAuRdf8y8oggYjh94tRpi8VuZeb/Jnn2bVIHREonL2gPZ1rC5BUHgUYNZLdYEDvtPkjP3evmLWz+TsIDDesB3bQEtP+pvUgRkaEGTD3hkKaTi8eXcKSoxf+obfL15LcssN6adlQGT1uqqu6eul76a6ZN7BUG91BLz2q8fhGbZofqxElqac/MeuBJOLdQVEiaMBoZ+RBSfz87wEHGi2xStDRkx9cNZAUdlErhMNG799E315kwvYaks28lF3QDSglzs2O8c8aKp4NOsRoS+bNqYGA6BLY1ogL8fKWLg7sTYbNFOjvILScH611Zu4/42QQuHwemNhRGB19V7orL07eCIKWoJpYeIDcIoH5U2FOcSx131v6uU25K/rybVu58MmA8bFwhYx4eQ/IkAD2WTJgZOLHri2GeoVjBJUudNPyQrP8HG1+5K", "salt": "mHCN79aHAVFPxxXAph+VPg==", "iter": 600000}</script>
+<script id="payload" type="application/json">{"iv": "GlXy7BtTrTCpiPqe", "data": "df7sO9hBdqFzmde+UU2cWUtMO6C4NHD/EQLTzoDRv3ErfKGRJ5Fh5UXKhYY5SVDiG6W9Azy8I7gavkvfKrcaQ2Fz7bEwWHrWPLXeHxpTbebb/PmO+u2MJDOe/qcGhs6Z4WYcz+uQ7UwMGgzK9F86/cNA3gw6g/dXjyl+8g6UkRRUIuYOL9RZ0sVcPU0ogvfruOoV5R9NVSqQfgJ8YGYmvxtaQcd27eHg0+jjojCq/mq3uipN0UctS8hPP7cgcA9kdKefMD7MF6/qosc+hc7BHoE20zmcBMhnETmNgPpbNz86/JtdNY/AOQIKbGCTE4ZTc7YVQZC5/zI1/IV9Wga3/0mPEnhiEUtNbmJUF04nCd+bc38MQb+SdVCz0OOrJv+Ly8MnpMus/Me9pmMjQOON12rUIQC9stVgOZB2JGecrd8iv++/1n/v1TqwlUXCwPOgzLrTT+8qJkh27cNnheFY4z2XXHZEPKoWm71FTHXJYmlI4zg+OmxdMSEW9MU0Frf9MDO/4FJWLxgMgRAWT0WFTcsJZPTlDUuvCbkh6v4i4ZjJq96okrzPAQAquY/HiK8hK0srRjGGhZVbdwTg38pwlAPonWX87loV7M7a6NYs0hnaaXGBBotgzf3aGL8UfUOix7ORW0RPisnTW1pUXNotzGfLSrsy4Azf4D00RxUx4VMH9bkfa5ibwg1uIw0FmRkZDFgD+uRZxc4mqwvF1WPsDPGr5fWxeBX9bnUt5B0sOLo1tS/6goFO20i3quGjq/i+WAnjNMePgjSKxUAlWb6vg5PNsLODxIuLPcziiZyQFD+s0RaXLmmmEvBMKLTW4n1bVdto2pzSSonTCBgElND4sGyKfldTkvJ2EwmIAeBwLPVKfV9qokmx8C+vr8ZsVKbAA2tp9opDMX9zu6krWqU8ZFA0oEI9FwUucbS3+Fr/4Fe5Kbgm/9bSsSnmljeBKQg6sOm/eBkDPR+SV5WsIxUdexn3uOLI+VqClFyOvEFJWKtbONvmMQnKRNynvaj3LxxgwkG7bZReHSfEs/wTH3NTcG9qMdsAUD7deL+lgptFiBhxCSYpYflHIb3SIyNpb+Wx3eaJAjGz3POnya3q8aK/1dhn8ToZ+xjl2mkOnGUUcPoIZx+yshA4qDC+", "salt": "mHCN79aHAVFPxxXAph+VPg==", "iter": 600000}</script>
 
 <!-- QUOTE_SYSTEM_START -->
 <style>
