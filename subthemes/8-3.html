@@ -246,12 +246,18 @@ async function sBoot(){
 </script>
 <!-- STAR_SYSTEM_END -->
 
-<script data-sw-register>if ('serviceWorker' in navigator) {
+  <script data-sw-register>if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('/lit-archive/sw.js', {scope: '/lit-archive/'}).then(reg => {
-    // 每次联网打开后台检查更新
-    if (navigator.onLine && reg.active) reg.active.postMessage('CHECK_UPDATE');
+    const ensure = () => { if (navigator.serviceWorker.controller)
+      navigator.serviceWorker.controller.postMessage('ENSURE_CACHE'); };
+    // install 完成时 controller 才就位：首次安装监听 controllerchange 补缓存
+    if (navigator.serviceWorker.controller) ensure();
+    else navigator.serviceWorker.addEventListener('controllerchange', ensure, {once:true});
+    // 每次联网打开后台检查更新 + 补全缓存（弱网下 install 可能没缓存全）
+    if (navigator.onLine && reg.active) { reg.active.postMessage('CHECK_UPDATE'); ensure(); }
     window.addEventListener('online', () => {
       if (reg.active) reg.active.postMessage('CHECK_UPDATE');
+      ensure();
     });
   }).catch(() => {});
 }</script>
@@ -268,10 +274,10 @@ async function sBoot(){
 body{padding-top:2.4em}
 </style>
 <div id="gnav">
- <a href="https://sukaman.github.io/library/?v=1796716669" class="cur-lib">书库</a>
+ <a href="https://sukaman.github.io/library/?v=1796718396" class="cur-lib">书库</a>
  <a href="https://sukaman.github.io/lit-archive/" class="cur-arch">文献档案</a>
- <a href="https://sukaman.github.io/library/find.html?v=1796716669">检索</a>
- <a href="https://sukaman.github.io/lit-archive/quotes.html?v=1796716669">我的摘抄</a>
+ <a href="https://sukaman.github.io/library/find.html?v=1796718396">检索</a>
+ <a href="https://sukaman.github.io/lit-archive/quotes.html?v=1796718396">我的摘抄</a>
 </div>
 <script>
 (function(){
@@ -303,7 +309,7 @@ body{padding-top:2.4em}
   <button onclick="jumpFind(1)">↓</button>
   <button onclick="toggleFind()">✕</button>
 </div>
-<script id="payload" type="application/json">{"iv": "DP1q5iN2uwLRRuAM", "data": "SKsmWLVVT01sueeAE0E/d9T5JMpkroKFPIPAuKvt9VlNCAwwKbR+SGyKqdFc2BBVwO/XE9HqeK4Yf4K54F3IiejXSBvVLzR0gUy3NQFOlVTcwF19cJbf0OG8ALtUovEfhl0T3XTBoV+PEzLTHH7oWAtZ7/JN5M8qWpAwVWW6twsug8tLFFd4hoGawYWeHthvoedQCN78axsHc11OZhSqlfuOxzrz8gWC1h+s3uzt4rrQpVFUsBHU5IqySkNixT8sJvhQ/SJciemBenj+D8xA+vm9gqCSNLgG+iixo0tDU16gZ0Rfg6/TiuQlIbCLjOSR/GYhR8t86OgwTi9eO2CeQc+4Y+dPx26J4Etq2iQVDRpbQhW3ZJZTIkzwh1OiuZeugqBCaT+3XepZ+pSFD2Skkbo3saSsO3+QZF0zs9t6xeNM/wFZ4OAUimouOwM1SwIcRrX4R9y1wcZvtFHmklutwa2RVA/6WrSRPdm8BNyvQCpw3oB9bHLvJvovaYOVRXu8Xg9qMQYd+U3CpvqJHCM/SDVnxtcRRfmelSxNbFlfMLK/fTIu+/SYjphWLj6q8SD2CHKwO3mGC5hON9gMlfgg58LsN29BXhkYtmv0AKTUli7Av/3ip+EDMtsIlnPbnWernFX/45JzClX4wgpPwJ5qyYrviSv47vrETjlBCJniypTYyBv2debD4Fmxgztkz/6zOHrCDu1WQdnpTy7rYGJb1ZB6n3xE1Z4sZQtF26baBry4+AZCtsK1FL4r9a6uJfaveBQ2JLNQ2RbY/VZfpTVP8Vkam9Q4gtrHqcvg7j7oFaApoOoPyDdvpSYgfVdPCiIAwo2YDBNLw7+0HMM21dUfjIokHmNTJinGOedpiCL05yIwyZ4g1TabPu9diZg6S44sBkOXBG2vlXJOp/eoN6SQjM7cCJaM3jg=", "salt": "mHCN79aHAVFPxxXAph+VPg==", "iter": 600000}</script>
+<script id="payload" type="application/json">{"iv": "AbD9YlJiJw9YQFyV", "data": "5ba/35Tz1VsjWnFIome93qaO8qKHsOQgOAzhDYRUx8uozZlkPJDTyR5qe/+XSupIXhssthhmTmywqN5SKr0iDkMy0Q00ZrghIEBhNAhBNt2FboXCQCQ2xSFuTf5svp43LfqDwybyruTTByx+ceTL5asTgMM5jvos5zWxeP7Uei1NEGv60DlwW6szcsPVHWT0If6iSbeQ8ZgPEoh8dla6Z44rDhOgPFpOLWIXar+s6EmTMW3+vxA7oSVuC8WifqkMMacc9E7vqIAZtrn92MdKLHGA2zOShhRPB1jyUZjThldJgYXbh5VzKN5uwalV0LsSu3kCst0JOaDoMWcZPHJfcxqdBz7K+K2bk+Ho8ch4q6hzofmpwrXwK8Ted/MNqhUtYsU1CZvVtCrQZKTZZT5J39y3bHw9GmyM0HKWH+ruYpqbbW3DPYSvLg57+4FEiLQr+R0QLSVKOqDbNckdMj9dIvXFMk/ASGFxuUJF2SS2WMiceQ1FgDhDcgLeOC2fvIciHWpAb7js7ww3lFtiSKKZC+mDuwcQxJqiI9B9bYTRDbWops3yEOd0yy5Fjia4D2NkRpohTE1MsusfRt02duAnfcAP4Ek7rgQ8I5v+4HaDQvJK/ZZ4w4BEsC3amrj+tiMQYshAaLwURsDVuL0QVACjvrfTCJfXCbmmbeVy1OM20ZILL7aApkHHOWyxMCQGWH/wovMlM2XpcDlowm+qWhNLl9ZBM5ZmiIwQgonMQ2W52FTI+FzYq3B7DON2Cp7yqofl/ExO4BOsG4uPo6JEGIPh9QiE+v8xbeWfExf9UvcRawZPLs/oXZWrPH6dTkhof05mdKNM0QzHK+i+61c75xXTcwvlOU8xSSufc4JP4pChWlXeJBEVpZsuC5TzQg+rBPJYeeTJeet2aoYidVPSEvrPykZknKIv0y4=", "salt": "mHCN79aHAVFPxxXAph+VPg==", "iter": 600000}</script>
 
 <!-- QUOTE_SYSTEM_START -->
 <style>

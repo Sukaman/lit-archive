@@ -1,5 +1,5 @@
 /* 由 sw_build.py 生成，勿手改 */
-const CACHE = 'archive-453fca3b07758fea';
+const CACHE = 'archive-2fc0c75950e477b5';
 const BASE = '/lit-archive/';
 const LIST = ["_fulltext_hashes.json", "_search_index.json", "_site_manifest.json", "assets/icon-180.png", "assets/icon-192.png", "assets/icon-512.png", "index.html", "manifest.json", "papers/1.html", "papers/10.html", "papers/11.html", "papers/12.html", "papers/13.html", "papers/14.html", "papers/15.html", "papers/16.html", "papers/17.html", "papers/18.html", "papers/19.html", "papers/2.html", "papers/20.html", "papers/21.html", "papers/22.html", "papers/23.html", "papers/24.html", "papers/25.html", "papers/26.html", "papers/27.html", "papers/28.html", "papers/29.html", "papers/3.html", "papers/30.html", "papers/31.html", "papers/32.html", "papers/33.html", "papers/34.html", "papers/36.html", "papers/37.html", "papers/38.html", "papers/39.html", "papers/4.html", "papers/40.html", "papers/41.html", "papers/42.html", "papers/43.html", "papers/44.html", "papers/45.html", "papers/46.html", "papers/47.html", "papers/48.html", "papers/49.html", "papers/5.html", "papers/50.html", "papers/51.html", "papers/52.html", "papers/53.html", "papers/54.html", "papers/6.html", "papers/7.html", "papers/8.html", "papers/9.html", "quotes.html", "robots.txt", "subthemes/1-1.html", "subthemes/1-2.html", "subthemes/1-3.html", "subthemes/2-1.html", "subthemes/2-2.html", "subthemes/2-3.html", "subthemes/3-1.html", "subthemes/4-1.html", "subthemes/5-1.html", "subthemes/6-1.html", "subthemes/7-1.html", "subthemes/7-2.html", "subthemes/7-3.html", "subthemes/7-4.html", "subthemes/8-1.html", "subthemes/8-2.html", "subthemes/8-3.html", "subthemes/9-1.html", "tables/admission.html", "tables/definitions.html", "themes/1.html", "themes/2.html", "themes/3.html", "themes/4.html", "themes/5.html", "themes/6.html", "themes/7.html", "themes/8.html", "themes/9.html", "文献档案网站.html"];
 
@@ -7,11 +7,31 @@ const LIST = ["_fulltext_hashes.json", "_search_index.json", "_site_manifest.jso
 function norm(u){ try { const x = new URL(u, self.location.href);
   x.search = ''; x.hash = ''; return x.href; } catch(e){ return u; } }
 
+// 分批次补缓存：并发 93 个在弱网/代理下大量超时被吞，导致"不全库缓存"。
+// 改成每批 5 个串行推进，单个失败重试 1 次，返回成功数。
+async function ensureCache(){
+  const c = await caches.open(CACHE);
+  const existing = new Set((await c.keys()).map(r => norm(r.url)));
+  const missing = LIST.filter(p => !existing.has(norm(BASE + p)));
+  let ok = 0;
+  for (let i = 0; i < missing.length; i += 5) {
+    const batch = missing.slice(i, i + 5);
+    const res = await Promise.all(batch.map(async p => {
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try { const resp = await fetch(BASE + p, {cache: 'no-store'});
+          if (resp && resp.ok) { await c.put(norm(BASE + p), resp.clone()); return true; }
+        } catch(e) {}
+      }
+      return false;
+    }));
+    ok += res.filter(Boolean).length;
+  }
+  return {missing: missing.length, cached: ok};
+}
+
 self.addEventListener('install', e => {
   e.waitUntil((async () => {
-    const c = await caches.open(CACHE);
-    // 清单页全部预缓存；失败的单独跳过（不能因为一个坏页面拖垮整个 install）
-    await Promise.all(LIST.map(p => c.add(BASE + p).catch(() => null)));
+    await ensureCache();
     await self.skipWaiting();
   })());
 });
@@ -48,12 +68,14 @@ self.addEventListener('fetch', e => {
   })());
 });
 
-// 页面通知有新版本：由主动检查触发
+// 页面消息：CHECK_UPDATE 查版本；ENSURE_CACHE 后台补全全库缓存
 self.addEventListener('message', e => {
   if (e.data === 'CHECK_UPDATE') {
     fetch(BASE + 'sw-manifest.json?t=' + Date.now(), {cache: 'no-store'})
       .then(r => r.json()).then(m => {
-        if (m.version !== '453fca3b07758fea') self.skipWaiting();
+        if (m.version !== '2fc0c75950e477b5') self.skipWaiting();
       }).catch(() => {});
+  } else if (e.data === 'ENSURE_CACHE') {
+    ensureCache().catch(() => {});
   }
 });
