@@ -320,8 +320,17 @@ async function sBoot(){
       } catch(e) { return {offline:false, error:String(e), ok:0, total:0, fetched:0, missing:0}; }
     };
     window.pwaEnsureAll = ensureAll;
+    const refreshSite = function(){
+      if (!navigator.onLine) return;
+      try { if (reg && typeof reg.update === 'function') { var u = reg.update(); if (u && u.catch) u.catch(function(){}); } } catch(e) {}
+      ensureAll();
+    };
+    window.pwaRefresh = refreshSite;
     if (navigator.onLine) ensureAll();
-    window.addEventListener('online', function(){ ensureAll(); });
+    window.addEventListener('online', refreshSite);
+    window.addEventListener('focus', refreshSite);
+    document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'visible') refreshSite(); });
+    setInterval(function(){ if (document.visibilityState === 'visible' && navigator.onLine) ensureAll(); }, 1800000);
     if (reg.active) reg.active.postMessage('CHECK_UPDATE');
   }).catch(() => {});
 }</script>
@@ -338,11 +347,11 @@ async function sBoot(){
 body{padding-top:2.4em}
 </style>
 <div id="gnav">
- <a href="https://sukaman.github.io/library/?v=1798190225" class="cur-lib">书库</a>
+ <a href="https://sukaman.github.io/library/?v=1798193637" class="cur-lib">书库</a>
  <a href="https://sukaman.github.io/lit-archive/" class="cur-arch">文献档案</a>
  <a href="https://sukaman.github.io/citations/">引用分析</a>
- <a href="https://sukaman.github.io/library/find.html?v=1798190225">检索</a>
- <a href="https://sukaman.github.io/lit-archive/quotes.html?v=1798190225">我的摘抄</a>
+ <a href="https://sukaman.github.io/library/find.html?v=1798193637">检索</a>
+ <a href="https://sukaman.github.io/lit-archive/quotes.html?v=1798193637">我的摘抄</a>
 </div>
 <script>
 (function(){
@@ -374,7 +383,7 @@ body{padding-top:2.4em}
   <button onclick="jumpFind(1)">↓</button>
   <button onclick="toggleFind()">✕</button>
 </div>
-<script id="payload" type="application/json">{"iv": "NWDwN/sC6UzKESwE", "data": "rgWUfVDOsoeiOepW3tA5O5AB5HGl8w2GIaz9Vwsrkrsu0RKj+rhUskPrHflsBLIUDkXWmC53AKF2Vh53P4CC8zOgxywlJisQyee/4XAShi4ExJ3HKq1nRaXIrwGk25xjj6EqNPrWRG52byOsGNqqDgBKTaczzjdHG8hcG06lqqwe+lYz6KMzFjEHjNb4acztjxgaFd3moUbK1IXt9wVzLnBMUMu2fWKKDKEd8ssFNDkVBR5dCTu6O41nxmiAKwd9JJH6G+SgEuNo1Cb43kXz0+v/2JeLXx0KhFn7dqnqjajz9AGx6l7viPPzE3eaneSYM5RUBSX+bnNf6RcIzLKOguyAaD6YCMEk5zl5T3hGTlJLSmIFfxbAsP1odAisbjSzCp7FaN/gdPAJ3eAUl6EL/KRQEMN6Cpf+MS79wVcXZqnWCqbo5BxkyGKtpQIgKBN4Cv0YCC3W/LpGh9HS8lt0N2wsgY5rL+FotUa9cWOwDPyTmPckF59IpFsqyqnglylKI2CIY6VLzzbp71kg+bkCS+cQB7fPtz0NWB5XSkaagCQ9AjR9i3VIMvGGdqQTObo41KIeM+XK+AfxRsO1XeX8qSJHg5XhamOg42RYgyOI8KRIoeppXr846detpr9kz7gMYmAec/Hpq8reRykYuQWzhpuay+/d2pDBspSKNufJF1ySqSLLM0IVJliggLzlzafUlF/qdEOho9eYIG3Kj+MzBAgMmpH6d2IZiFDNMdj6U9w4AoMD5qZLUmArpGNW+QsBupvtIr7qQFQY+xsVjngsDZMk0ZckcMDWFw0iVg/toaA8V73onS6OPS70EpEC2WSIOSZOGKDnv8sKFLSk9e2VBiWQo78ittTAcZF94U4B5394AsWdTC2BUOXi4d4qpjyVxJyq8HMXxPXQzut7c8BJTlFjXWBSxhpVTQbxC9YOIVPNz+fnujXGjL+5g+UccQ8BqIUyrZs6C761YhTviCUFAvKIYDXF+C3B7Il+MbFzHrP8vCDVDUNGfNNPJ0VgCo1yBXc8qdmT20MReGasu720M0tbrmP99RhUW0jQiuOlDsxnfAJYRiEGM8YMqjKOdknlW0vvInEfqZ1tAmBm8huofKI2XZIrlmsV8sp2aqbI4z2yvW04s2hwDWV08zCrfOz0brJ4zVKEWkZChcCwIbWWfQQxgAXo4ex22mk/D8iKOX+ThCWmvyab3NJLnn0WYZyTpKfAwmJzGcU6QwP9JJpOcWqamYEwNYS47se3DmXbZsFmE0HYHuvDTynQTrv+n/m2TXRpWCz7muysbJ0MAhA48T5vBsO7g/PJB3ICBaJQCfgms5tbEbuZb5KtvJdfhuUnVuWeyVXjciTFJrzhivTeoJsb/tV0pA775y1JQSI6XM7GSlRjPsNXYhe3uK8Xeq7FfMtmqIcGduWu1f5lxJ+FGyeVdn1Qg/aZF5OpXDBYBkjnHkNBJ8D/sRFv0EIfybR5yAgaaK8aaiu/Lmx7suNMV4G+7Gah/bo1iZWfti91rgxSCIGS2rYT3bf0zvp2n0nt54tlWrMn+LYKezcz9/gYeznW0+7crYKf2iXzfIqtjY9JVBK/2R2fdG65EjFf3NLSsVGbGkgfZcYdtM2oxaBWytGrYsucevd0YNATjiWq3Ky0vbjU+ddCYaAIwRXmxR93hJqRgfC3aLfzlXS/7v6r2No/JbSYgWuBZg6EGdCjbvE32II96MMJZzq/R+nfl1yq49MzTLVmKTpYmfoA4mlfUfe8yPj/uBkbHELlqxzhL/81UIFUJG94JIkmqlsVAHR2++RtGkHN46wGIqiD4sSTu9WNRpa2N88LnqUfdReyfeRnZPJyTpGWNHAiFs4JuQ1f0Y+hXLMo7Xn6xklE9q+2DkRhzOnGrFMC5tg4fi7B0NzwD9VJhdhA/z9MibGc6GPlM6AiLCyRBQAA4rk0sTz3LL6lBTdQ57lekh3pBtlGXNKltf6+NzMfcQqm7uiy3Ci+S2AQXfFzkItBuF2ShkHNBgh5rcNQ7CYDrlM+QHMQG7HiqS8M5GUZvZnZaDJmdEbavqYjiYCCfPNM45RmD+tcnj5Hb7qiCioWacV6IXyJ9YlOVFqXbo+04L95ceNs4JWz+n220QJ4YY9mkoCRKWMJuSk0zEjaZnIIwhKJqv5xEduaywqJ2QQkjReir7HouUObnem9zg==", "salt": "mHCN79aHAVFPxxXAph+VPg==", "iter": 600000}</script>
+<script id="payload" type="application/json">{"iv": "qivlVxpXXlzIIGJg", "data": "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", "salt": "mHCN79aHAVFPxxXAph+VPg==", "iter": 600000}</script>
 
 <!-- QUOTE_SYSTEM_START -->
 <style>

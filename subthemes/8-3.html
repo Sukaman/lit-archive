@@ -320,8 +320,17 @@ async function sBoot(){
       } catch(e) { return {offline:false, error:String(e), ok:0, total:0, fetched:0, missing:0}; }
     };
     window.pwaEnsureAll = ensureAll;
+    const refreshSite = function(){
+      if (!navigator.onLine) return;
+      try { if (reg && typeof reg.update === 'function') { var u = reg.update(); if (u && u.catch) u.catch(function(){}); } } catch(e) {}
+      ensureAll();
+    };
+    window.pwaRefresh = refreshSite;
     if (navigator.onLine) ensureAll();
-    window.addEventListener('online', function(){ ensureAll(); });
+    window.addEventListener('online', refreshSite);
+    window.addEventListener('focus', refreshSite);
+    document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'visible') refreshSite(); });
+    setInterval(function(){ if (document.visibilityState === 'visible' && navigator.onLine) ensureAll(); }, 1800000);
     if (reg.active) reg.active.postMessage('CHECK_UPDATE');
   }).catch(() => {});
 }</script>
@@ -338,11 +347,11 @@ async function sBoot(){
 body{padding-top:2.4em}
 </style>
 <div id="gnav">
- <a href="https://sukaman.github.io/library/?v=1798190225" class="cur-lib">书库</a>
+ <a href="https://sukaman.github.io/library/?v=1798193637" class="cur-lib">书库</a>
  <a href="https://sukaman.github.io/lit-archive/" class="cur-arch">文献档案</a>
  <a href="https://sukaman.github.io/citations/">引用分析</a>
- <a href="https://sukaman.github.io/library/find.html?v=1798190225">检索</a>
- <a href="https://sukaman.github.io/lit-archive/quotes.html?v=1798190225">我的摘抄</a>
+ <a href="https://sukaman.github.io/library/find.html?v=1798193637">检索</a>
+ <a href="https://sukaman.github.io/lit-archive/quotes.html?v=1798193637">我的摘抄</a>
 </div>
 <script>
 (function(){
@@ -374,7 +383,7 @@ body{padding-top:2.4em}
   <button onclick="jumpFind(1)">↓</button>
   <button onclick="toggleFind()">✕</button>
 </div>
-<script id="payload" type="application/json">{"iv": "2cT7Vdyqef39z+7B", "data": "O82gRjkVRB6a44mrwhHXcJswvd0zoN78BGWMvHfrdZtURQSUu8bCrMkS7qE1UZ+1MwUJw0YVrhmwhZtOHlRB9EtVPZJq6yNQsQMPm0JvsdSj7B3sVpwZHaF/x1tKiy0w1VFl/JaFfaKrK+irXaWfy9mIPzFhwb6GZi673xB5hnUbt8VQa6Xqv4Z/dTMDCKj97O1zSKJlfxNnCSq1qPcI/bkTawIfrrDHd9IiB9Sbdi03pRasmX/zaYrPgxc8mAI2hNOZ1GTqI45xYTlmVLrzLI9rPhmoHXng21vkupS2xTYEaOlDeRYWc7KALlgxSyoFb+EKSJGN59X2oA400BdvL2rAs4wy2O0y36IYyGg58l/8Fpf5sOKD15K+pM6U/UPkBw+LrXIdMTUK70bgXR2bfA5Kgb8Q9Wd5P9LZKTXeBVVenlD2o63G08te38BQqcWuIJfTeCWeFCtTC3lYo1AJSe1mH6aBqP42TO2TYVbQCWXCp0cd4oDPuR5JWIZwlFGSZmhoZohCPwQG4CS+AoPQGR4wPeJRuInamJhfJX2Zh/bCEvTskIvrZBXtC3xGlhybAzmPSoBHyOzvFSFAX7Pmqq1Do0R7vbH+BCwzDihvLSeofyt45mCPUV4FUQTeJODf11izdbQ3hkpz2rQgWbkiAQG5PUVgNYQ5gxoHtF0VgvgtMZdDOirU9n6bGU6TxV907EWyJS003v1s5Kq0OPa1H5v3ayO+KOxgmUSZd10BGgL4/jDRR+8UuQAASEtGfAh0MRIVI2fklpgcJis7kLbRiwkMLrtaFwP+2kCDQY82kykW/yYboDfVP2YiW3pZbMzJMZRg4CZP6IYstcFuG+bGF36JdA3a5PhNzdK0xdnC7XC0W3RAqksScpDt74j1Jak2SCooVGPjpj/YDNtikj+BTKlvglXyM/c=", "salt": "mHCN79aHAVFPxxXAph+VPg==", "iter": 600000}</script>
+<script id="payload" type="application/json">{"iv": "JaBRSVjuismdCGkA", "data": "Fz2t2oU90004+pK+hMFl2fKdw1UuVvy0spv8qniuECC0qSZR5iahwt7W3kkkAAisWlxWajXGJLA2xkZz15uUKzl1uQSTK4LAU+bZl8vBF78d73vL9mmZqLhRskLuky6aycv17XNWHBKmf5SdnFW/RD1Bf4V+GSwt3Q8acqV8RBf/gQdNH3L7StgW2Tje8N3JMAHwhFprH0jBJgCbgECkuiORplDuVOr3TkbCO38nbS27YQhkWDqzp1kil2go26aTH7XouvTk5R6k4wu+wrgDe+r0L6FyhGQiIYQimsijr3NcNBKS9edLArou5voQ1ZFEg+FFxpjBGfGhQNEdzL3r9Equ/53relZj1psLSiat7Y8tvZ5czcitvGLCLE7kbX65Kf15KjbUZNUyOtwjMTrDpQ3K41wnEicPbaGie21EZ3jT0tXZOr6FicsLhHHjGLwr+PuDu0xhy6qcQQpnr7oAuR5uKlB5HUOb3AloRkHNSteW8kbobUo9w/2yLBRgeYdA3Y7+nXOphJlHFQ19OXCktKE8SHBpcU6KZiUX21epcIgNu0MtXi/hXkS/0P2D4JSUjgtUgRyMEdj2kSxBEQQAKn5dDImfMFK6SZ8FtNlyGL/vzAgkj56kH9YFUAtJ1cPiAP+sFUKm8O5C/xUSv9yAVITQ62rtf7RwSHtrpZ412Bk+ohC2XwuyXUN3EwNyfnUh45+neTKok07c6U4Oy0wLL5QLksmoqD72cGtZ0rLVVlgeacckg4jjT7BIKouiy/qIe1xrg/w1Wvt0g5ieKX7eSm4zxuEYZGyBAofei7tg/pCKu8cw5kPiNkltYDF5Ey0TDPkmIsP2If/9WTnzFOgCBbDZeryC7sE+5NEyQKp7c1IeXUzbssA/cf/vALY/VxmYriVofD47YCeWTJd331iRHJx+yDN1Z7s=", "salt": "mHCN79aHAVFPxxXAph+VPg==", "iter": 600000}</script>
 
 <!-- QUOTE_SYSTEM_START -->
 <style>

@@ -320,8 +320,17 @@ async function sBoot(){
       } catch(e) { return {offline:false, error:String(e), ok:0, total:0, fetched:0, missing:0}; }
     };
     window.pwaEnsureAll = ensureAll;
+    const refreshSite = function(){
+      if (!navigator.onLine) return;
+      try { if (reg && typeof reg.update === 'function') { var u = reg.update(); if (u && u.catch) u.catch(function(){}); } } catch(e) {}
+      ensureAll();
+    };
+    window.pwaRefresh = refreshSite;
     if (navigator.onLine) ensureAll();
-    window.addEventListener('online', function(){ ensureAll(); });
+    window.addEventListener('online', refreshSite);
+    window.addEventListener('focus', refreshSite);
+    document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'visible') refreshSite(); });
+    setInterval(function(){ if (document.visibilityState === 'visible' && navigator.onLine) ensureAll(); }, 1800000);
     if (reg.active) reg.active.postMessage('CHECK_UPDATE');
   }).catch(() => {});
 }</script>
@@ -338,11 +347,11 @@ async function sBoot(){
 body{padding-top:2.4em}
 </style>
 <div id="gnav">
- <a href="https://sukaman.github.io/library/?v=1798190225" class="cur-lib">书库</a>
+ <a href="https://sukaman.github.io/library/?v=1798193637" class="cur-lib">书库</a>
  <a href="https://sukaman.github.io/lit-archive/" class="cur-arch">文献档案</a>
  <a href="https://sukaman.github.io/citations/">引用分析</a>
- <a href="https://sukaman.github.io/library/find.html?v=1798190225">检索</a>
- <a href="https://sukaman.github.io/lit-archive/quotes.html?v=1798190225">我的摘抄</a>
+ <a href="https://sukaman.github.io/library/find.html?v=1798193637">检索</a>
+ <a href="https://sukaman.github.io/lit-archive/quotes.html?v=1798193637">我的摘抄</a>
 </div>
 <script>
 (function(){
@@ -374,7 +383,7 @@ body{padding-top:2.4em}
   <button onclick="jumpFind(1)">↓</button>
   <button onclick="toggleFind()">✕</button>
 </div>
-<script id="payload" type="application/json">{"iv": "JcsAPofGnN+oOvDb", "data": "bpIVr+IACiTrKrv/i583KgcBjEIKTyI3vpMdbpywK3bbFEtWKVGYYvKBb0Q5P1SNcLVIfh5FDjgMN5qdjPIVhQ5fZf2kJvaSVykkWqHTidg/p5nuSUVtATo7NPknYYYHzMrYfZU2MZNW3DUV6LQS/zujVE+WbnnJ4T0V8kX9sCfW5Fz4Al1S+BWnpv5Rij0MAbMLiBunkropp8d3yuWTPnFzJIG9RT4CRt0If1hOUi3XaUP+ozz208AMzPKfk2Zoz8WY5s7DxU59fbINlB+Ov/QJVYloTAVEXCNKnXUY5/t7jQ4izuYpzTC151+Wi95kB4YRbJjc8vUpKy4iGNWo/f76Vd2mf8HEKgViH7Psz3NGSrelhc82tg55JM2gPWMauK62qISIE2vtdO2DmL+s8tiUnoAuich87wrdpxuvIpDSVX8oHimjTejqkazAYvymuHryW/nKSXANFCN9m+jSaXTEigDId+wgqnKdGEguhlNEHaZuLGrCvUhxsg8wrkhgMvDCNDKkBlCqe143ID/wUJckCasv8VDh6XwcPzijHCpac1e8SgB+//e/udCKM+xiMtxrnP0FuZvEi6ChyYBhVV+OMokgo+va7JJGHuoPD0ism1MdmqeeY+WWzGuCMM3dH5hZBFaXtCofdxCOnHA4FKlrVji9daklwReV3GCrwBNKdbojG3tjEuGVL846X4Z/6UFo6+KVAdoGkgSGFj2vJ4mKZ0SgA+in40pQ0GVaN6FjSvEvSvdXMHwz955BEoNS6xDOm+TDwx+gqT6iTadLC8UwCZNjXRK3GM2Zq+8JCX3zXBG7b7F44yGIGZ2FJYpsXX7moeIOFHNaw29y/FUxEqMchAdAqMVw/Rcl0/ymNzo4bbPs4u6pGerdnO2ZPavftYbHamXw3826XKwct8jDCyo=", "salt": "mHCN79aHAVFPxxXAph+VPg==", "iter": 600000}</script>
+<script id="payload" type="application/json">{"iv": "T8P4Zjl5ITUcTSqn", "data": "I7DQ9X7GsrggcvQxfG/OxQfPWlgQo6rZnMLZEAWXI/DmVy/9CXJ0cd7wrZcqFFLHeU3ffP8vVDZ2wlXX5E/jIEGPiY2kRUybOsVtEW0sVHboxnZfz72h62r62j1fKx6PB4nizr3CX/ku4BXXDnMNoozb8Ujo94C6rNO4RcGbtOWgJkuZFzQk7ORfEPwnZGeHQw3nXYck46SEKAErk7b4+gIfKmwVpLsTcgMRuoM4uMg9eVrPS6jUg3otfacT6b5oepdHK5gIXa1HOMdvVFXmDtpnXx8FohRi3QJqTI0VkXFLnHbQqE31W4RK2mNf86aKlOyP5rOb3HTs3O2QzO/lcIo3LUgAtNSJiQ+XSo/FszBOypV51Ew6Qg5i16dzbQ1YKIf5OBW5P+V4cb6PO1hrtYVoUIWe4MJHnJDHvR7xlNiTbuWdUfdYyQrEdoOmkKmbvfa0lABFMyRaj99FWSVeGESAK1fxUM+dWWGmoW43tNCPxV7LNmNYYBGIm/LGKRO1v5igqbT4cksMla5Wb/8Gtl7UOERglyy2JnrACXkeka0W0o7HI1iLL0PS9cvAz0OjGRZ3bG+DRVslit5rYV5ss5cnsWnV43hjL0Y3cS2EAimqk2GV/WT4l/KLAysZnAUTB9RLJCJGAsHCPIMkHn6aHDS/y8LyIDGknmjmfUruwLVEezQO8LbcM+wvn3V5y9BQQHpT2JbfOhpKbgvh5Rqk1kibj8GB1bQ/EzgxX6/u/H3sqXKW5pdo+4OH49EtIvyZiM6EMDW/Ajq0s0R9SJ1cSsOzW7hvIRIO05Y67cKF9Ig8AuL8RjL379QcD3ChkDX5sAoMyBdY+9rhGy5SvmAahrGwiT5F2e9gv+D3xyczT+tAyhK3onw0DTYXF0emVlHUrhhni1jH4V2CSJgSGYxtn4M=", "salt": "mHCN79aHAVFPxxXAph+VPg==", "iter": 600000}</script>
 
 <!-- QUOTE_SYSTEM_START -->
 <style>
