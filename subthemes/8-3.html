@@ -292,14 +292,12 @@ async function sBoot(){
   if(document.readyState==='complete') setTimeout(sBoot,100);
 })();
 </script>
-<!-- STAR_SYSTEM_END -->
-
-  <script data-sw-register>if ('serviceWorker' in navigator) {
+<!-- STAR_SYSTEM_END -->  <script data-sw-register>if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('/lit-archive/sw.js', {scope: '/lit-archive/'}).then(reg => {
     // 全库缓存由前台分批慢补：页面有完整网络栈，不受 SW install 超时限制。
     // 读 sw-manifest 拿清单，逐批 fetch + caches.put，已缓存的跳过。
-    const ensureAll = async () => {
-      if (!navigator.onLine || !self.caches) return;
+    const ensureAll = async (onProgress) => {
+      if (!navigator.onLine || !self.caches) return {offline:true, ok:0, total:0, fetched:0, missing:0};
       try {
         const m = await (await fetch('/lit-archive/sw-manifest.json?t=' + Date.now(), {cache:'no-store'})).json();
         // 缓存名跟随当前清单版本，避免 SW 更新后前台还往旧缓存写
@@ -307,17 +305,23 @@ async function sBoot(){
         const have = new Set((await c.keys()).map(r => { const u=new URL(r.url);u.search='';u.hash='';return u.href; }));
         const base = new URL('/lit-archive/', location.href).href;
         const miss = m.pages.filter(p => !have.has(new URL(p, base).href));
+        let ok = m.pages.length - miss.length;
+        let fetched = 0;
+        if (onProgress) onProgress(ok, m.pages.length);
         for (let i=0; i<miss.length; i+=4) {
           const batch = miss.slice(i, i+4);
           await Promise.all(batch.map(async p => {
             const key = new URL(p, base).href;
-            try { const r = await fetch(key, {cache:'no-store'}); if (r.ok) await c.put(key, r.clone()); } catch(e) {}
+            try { const r = await fetch(key, {cache:'no-store'}); if (r.ok) { await c.put(key, r.clone()); fetched++; ok++; } } catch(e) {}
           }));
+          if (onProgress) onProgress(ok, m.pages.length);
         }
-      } catch(e) {}
+        return {offline:false, ok:ok, total:m.pages.length, fetched:fetched, missing:miss.length};
+      } catch(e) { return {offline:false, error:String(e), ok:0, total:0, fetched:0, missing:0}; }
     };
+    window.pwaEnsureAll = ensureAll;
     if (navigator.onLine) ensureAll();
-    window.addEventListener('online', ensureAll);
+    window.addEventListener('online', function(){ ensureAll(); });
     if (reg.active) reg.active.postMessage('CHECK_UPDATE');
   }).catch(() => {});
 }</script>
@@ -334,11 +338,11 @@ async function sBoot(){
 body{padding-top:2.4em}
 </style>
 <div id="gnav">
- <a href="https://sukaman.github.io/library/?v=1798189243" class="cur-lib">书库</a>
+ <a href="https://sukaman.github.io/library/?v=1798190225" class="cur-lib">书库</a>
  <a href="https://sukaman.github.io/lit-archive/" class="cur-arch">文献档案</a>
  <a href="https://sukaman.github.io/citations/">引用分析</a>
- <a href="https://sukaman.github.io/library/find.html?v=1798189243">检索</a>
- <a href="https://sukaman.github.io/lit-archive/quotes.html?v=1798189243">我的摘抄</a>
+ <a href="https://sukaman.github.io/library/find.html?v=1798190225">检索</a>
+ <a href="https://sukaman.github.io/lit-archive/quotes.html?v=1798190225">我的摘抄</a>
 </div>
 <script>
 (function(){
@@ -370,7 +374,7 @@ body{padding-top:2.4em}
   <button onclick="jumpFind(1)">↓</button>
   <button onclick="toggleFind()">✕</button>
 </div>
-<script id="payload" type="application/json">{"iv": "e2WvAmB/0XiP7Z8O", "data": "KIrqwYjWnct/a1kiwr748N4Z7GnFsP4ahH7pEtleNiD/gLW8NC3512BMuiKZFjzhzxsqUn01zAipYLGe/PeRinBbD+ij/B2iJOwbaF+SBtKMSrRs3Zk6fBVinPUqLpjUgS1ZkdZ2DFOBX5szFfHZTKKdQg31+XKxhPnXdRgeVagX5X54xcsicUDIUt0W7yAuQjTbl0OF1SHbJtgv3EWdkV91ToO5GU58G3zW8CkSaFFQAe5RHkmdeherRM/4/lgr6gvgoO9gwcBOXTP/KPO5Ohzad2RycnySYCMg3GnKvftd9rjRDxZ/g82oHAd0dXopvo1X3ERIuDGVNJ1EeEyvRt2xQ7/rbqbX7ZUfsbuJ8JGvbccyXFFiA6TXFTWZJDbBY9yORUB0uYKUJYXKIWCaFqKZlkWNoLzrTvTM858fxJIERCtxjmoJFw/LP8LmSmeZQ4WeJN38V8yo5/O/KrBN7B6KpvHBu0yr9/Sgxma8FrDXZLHxCDss2eyhlnQgC/qFvJmJyHUNKxejEMxjsduaWFsHe7fNv+/yuPR76pK6QtceqvgAACMtkWf1LPxEBQNfTcvpzEomXOIZvEJsoWMXnHig/DAUsTE1pQYavlAIhQb1Dnfzuw06fribuf7qSeU5sIcGavzRWm1HS+OIXDuz4aVoFGyQGgTo+IyfFzqq5bc1WRhAcfPzNCI1iR/6WAEtOBTVbVf6HJKRrPSjEPl/O2NByGfWgIcXZcG4/mY6bxFr7pAnXoRdKYsyu7Drvc+1hmQ75WN8sjIOjaoXMNujdZ7By8rLRcdV6DVOnmrw10upNb7exuLSqXcwU+COErUeljr8uEEnrQrO8ioeTqxCqOXrQugxd8gdrFOjU2V/yMIbOKl959EgdLzXOrVK6mwYkwCUvYFhXHNmLrztQdSD0yzXle0wqRo=", "salt": "mHCN79aHAVFPxxXAph+VPg==", "iter": 600000}</script>
+<script id="payload" type="application/json">{"iv": "2cT7Vdyqef39z+7B", "data": "O82gRjkVRB6a44mrwhHXcJswvd0zoN78BGWMvHfrdZtURQSUu8bCrMkS7qE1UZ+1MwUJw0YVrhmwhZtOHlRB9EtVPZJq6yNQsQMPm0JvsdSj7B3sVpwZHaF/x1tKiy0w1VFl/JaFfaKrK+irXaWfy9mIPzFhwb6GZi673xB5hnUbt8VQa6Xqv4Z/dTMDCKj97O1zSKJlfxNnCSq1qPcI/bkTawIfrrDHd9IiB9Sbdi03pRasmX/zaYrPgxc8mAI2hNOZ1GTqI45xYTlmVLrzLI9rPhmoHXng21vkupS2xTYEaOlDeRYWc7KALlgxSyoFb+EKSJGN59X2oA400BdvL2rAs4wy2O0y36IYyGg58l/8Fpf5sOKD15K+pM6U/UPkBw+LrXIdMTUK70bgXR2bfA5Kgb8Q9Wd5P9LZKTXeBVVenlD2o63G08te38BQqcWuIJfTeCWeFCtTC3lYo1AJSe1mH6aBqP42TO2TYVbQCWXCp0cd4oDPuR5JWIZwlFGSZmhoZohCPwQG4CS+AoPQGR4wPeJRuInamJhfJX2Zh/bCEvTskIvrZBXtC3xGlhybAzmPSoBHyOzvFSFAX7Pmqq1Do0R7vbH+BCwzDihvLSeofyt45mCPUV4FUQTeJODf11izdbQ3hkpz2rQgWbkiAQG5PUVgNYQ5gxoHtF0VgvgtMZdDOirU9n6bGU6TxV907EWyJS003v1s5Kq0OPa1H5v3ayO+KOxgmUSZd10BGgL4/jDRR+8UuQAASEtGfAh0MRIVI2fklpgcJis7kLbRiwkMLrtaFwP+2kCDQY82kykW/yYboDfVP2YiW3pZbMzJMZRg4CZP6IYstcFuG+bGF36JdA3a5PhNzdK0xdnC7XC0W3RAqksScpDt74j1Jak2SCooVGPjpj/YDNtikj+BTKlvglXyM/c=", "salt": "mHCN79aHAVFPxxXAph+VPg==", "iter": 600000}</script>
 
 <!-- QUOTE_SYSTEM_START -->
 <style>

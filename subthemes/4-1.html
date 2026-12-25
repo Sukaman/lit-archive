@@ -292,14 +292,12 @@ async function sBoot(){
   if(document.readyState==='complete') setTimeout(sBoot,100);
 })();
 </script>
-<!-- STAR_SYSTEM_END -->
-
-  <script data-sw-register>if ('serviceWorker' in navigator) {
+<!-- STAR_SYSTEM_END -->  <script data-sw-register>if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('/lit-archive/sw.js', {scope: '/lit-archive/'}).then(reg => {
     // 全库缓存由前台分批慢补：页面有完整网络栈，不受 SW install 超时限制。
     // 读 sw-manifest 拿清单，逐批 fetch + caches.put，已缓存的跳过。
-    const ensureAll = async () => {
-      if (!navigator.onLine || !self.caches) return;
+    const ensureAll = async (onProgress) => {
+      if (!navigator.onLine || !self.caches) return {offline:true, ok:0, total:0, fetched:0, missing:0};
       try {
         const m = await (await fetch('/lit-archive/sw-manifest.json?t=' + Date.now(), {cache:'no-store'})).json();
         // 缓存名跟随当前清单版本，避免 SW 更新后前台还往旧缓存写
@@ -307,17 +305,23 @@ async function sBoot(){
         const have = new Set((await c.keys()).map(r => { const u=new URL(r.url);u.search='';u.hash='';return u.href; }));
         const base = new URL('/lit-archive/', location.href).href;
         const miss = m.pages.filter(p => !have.has(new URL(p, base).href));
+        let ok = m.pages.length - miss.length;
+        let fetched = 0;
+        if (onProgress) onProgress(ok, m.pages.length);
         for (let i=0; i<miss.length; i+=4) {
           const batch = miss.slice(i, i+4);
           await Promise.all(batch.map(async p => {
             const key = new URL(p, base).href;
-            try { const r = await fetch(key, {cache:'no-store'}); if (r.ok) await c.put(key, r.clone()); } catch(e) {}
+            try { const r = await fetch(key, {cache:'no-store'}); if (r.ok) { await c.put(key, r.clone()); fetched++; ok++; } } catch(e) {}
           }));
+          if (onProgress) onProgress(ok, m.pages.length);
         }
-      } catch(e) {}
+        return {offline:false, ok:ok, total:m.pages.length, fetched:fetched, missing:miss.length};
+      } catch(e) { return {offline:false, error:String(e), ok:0, total:0, fetched:0, missing:0}; }
     };
+    window.pwaEnsureAll = ensureAll;
     if (navigator.onLine) ensureAll();
-    window.addEventListener('online', ensureAll);
+    window.addEventListener('online', function(){ ensureAll(); });
     if (reg.active) reg.active.postMessage('CHECK_UPDATE');
   }).catch(() => {});
 }</script>
@@ -334,11 +338,11 @@ async function sBoot(){
 body{padding-top:2.4em}
 </style>
 <div id="gnav">
- <a href="https://sukaman.github.io/library/?v=1798189243" class="cur-lib">书库</a>
+ <a href="https://sukaman.github.io/library/?v=1798190225" class="cur-lib">书库</a>
  <a href="https://sukaman.github.io/lit-archive/" class="cur-arch">文献档案</a>
  <a href="https://sukaman.github.io/citations/">引用分析</a>
- <a href="https://sukaman.github.io/library/find.html?v=1798189243">检索</a>
- <a href="https://sukaman.github.io/lit-archive/quotes.html?v=1798189243">我的摘抄</a>
+ <a href="https://sukaman.github.io/library/find.html?v=1798190225">检索</a>
+ <a href="https://sukaman.github.io/lit-archive/quotes.html?v=1798190225">我的摘抄</a>
 </div>
 <script>
 (function(){
@@ -370,7 +374,7 @@ body{padding-top:2.4em}
   <button onclick="jumpFind(1)">↓</button>
   <button onclick="toggleFind()">✕</button>
 </div>
-<script id="payload" type="application/json">{"iv": "bZxOhVJNFhr+l/Nn", "data": "F1tZL/t+OY4XQduT6mKwz+OmH8/Sn2O5w7JfKgiBh/+ehldYsV0OufNm2cLCZsAwRHxbXPcXRlH1WNVJRJUnPDrrf1wtA9w4Q0MrWIzgVsPRZtQz3M58UX/TptuIvqgd5P9tuT0hzO9EuM+55800seciOt0/Qw8nf3DG8fj4t28G7xCHHsH137RYBZ7VKN2rL2TcvuNOLKDFoSceRnkvtF/aclhoz6B6jTJUFyV4lsanC2E5J8wCHVxgKE/gESm8Wh9gag4EgjVtcVdvjbCeugf9+ETqPRADiMBNXY6QFoMkCZ7WLcLPk6zydxwquEHIGmswpgrT4F9JLhoM5ocHM2HW+RdvY34OcYUseKvENSIJan4B7IvaiiAZvub40Ml5L5DMLJhw2Lw3xnz2hVp90ay2nqA916RQlSiv3q3TP42IStecLThauAHEY/aGe46HqHtUSjqsF8MiCldNQluyZSKigBKjgUC8Ju2R7hT5+5ZVWT69ykKuKIm2ObsPtJgirhAbSngU0eat4J0ehyIaewNjlNBg8J+afCam9IERnMrS2JCyjjvxCnRNqVt7h4SF3sIN1enjVWR1abQ+MgdRLRai2KOCg1B84uH/j9mpuTzItXHokkWGvSZDvOmBXVjuxa/i+vme7jCny5MlnT4YFwRIUBagcqlNoRvJMroQWsl4FTdhx73ZHrGOKr9a6sD3BSWT+E5jkjCjbqFFoyTGAcdTM9b3FBUykIx2CcnbFyvaxZ0tdxUc6CrriOnY1HXhWjPLhBBzlBSKb2lCSk4UN+VFmyn4wRbMGZcIW9zP2rzCALBQPz1jpaOGQKZuYHyp4qaNE1qaApPukr7WMARRBDK0McHB9n0etWgrmcfFLJJ4A8nIiVilJpdP5CfwVogVe9Aw/lrtOgX6z7+5tgSNaFASri5ApORli+UiE4Fzht0G9ixaNmqM+LxXXJ/n2uzwztJGpAd6dvHSO0lEXj61DyNDoGNRyYc4NqDfQnrob7q7lHN7mHMRRU4rIp3yjYOoVt54iSUtIaOrhyA+qHyy4qUgRBB7QS5BvbhAgo8H8o5sqXh9n0kIYy2NO8W2z3fX4dLxc6AuBgt0tlllsE0ePYCvVi37fBgZPUoc4dBHVd1IN76Tg3Xi5d8i78Pca/peSq4Lcym7D5Ib+FHABW+kgsvAI+CcPoHctQh1YYV05NkwbpPw1dkq/9tdzs3Z2VlfvoOgVADEWJkAESzOb4+XiOE65bUz6H1U8nFmIzIqfQ==", "salt": "mHCN79aHAVFPxxXAph+VPg==", "iter": 600000}</script>
+<script id="payload" type="application/json">{"iv": "/HwBVlGh0vkjQArE", "data": "YmgHvdqmNiqvQSEW5tiqmXwOh8106e9OdGTuCg245/zu457NQrlPXg5zFlp07xZyKCff4OHLVtVRvfWoFW1LMXg48Pax/8aPJcZpY0VnwQEe/5Z86ZIvjcf6D3TsCQ7gI4JjO6ntyyAiJP4JGugEFaMhYUSyXAgmZ0A3M4rQ+QE4MbuL62K9BeNZGV1IzX9rgQ2DY73DCJ+NzMQq57++hVhgOmcVimZ1xMENGMwWMIANXvL+SHFUXlFDdljod97T4PlsviBJZh199nQCm59ckLRKBXaVjvSdF7vlClzkIvz6s2ucRgzVB6MLoIxGDYNfJHKp1a+1KefjJ6kwTawbxpwAq86DuqPiZb8gpwP/SGgH2j5LAatBmWzLVFCqBPpzOPlvEc2CAk6egChmYt1g2VrCxt46PZaKgcKrm2A5haIZv51juaPlPSwYSBHoRypm3NJx2VVw1AO8KOyYWUYSs7WIyQn4bt8kLBkGFAjKsx88LybxqW5jfCf0vG9B5np+GV67Ddt+ismoHQkVSoq1SKH+MHstqmB+S9Qhf/HtY8MBW7CWR6435Y8aV1tbkEA1n3F1RUQ5sudvqvedT5y3/LEsZI/12qVjgZ9dGy6NAZyUXd95ESlCkztk4bCHI/R/g2xl7XdUwzOQtmVfJ9qgzd23Xm/SpvQvEzcdmjLhUoPJcNJ5Z4XbbyzcGONd4tnMyS4A1H0RceH95ovlut2wDHh23+2w5zfa+WzpH+w4m5f9LOw+sLT2Wf2okAdQ70PjxHjSwNX5sDBf6g7XwTsr69Lz0Up1G4/KOO6a7zFU+bPRtqKJiW593chg+nLYZKg1u+eV0JrC+cFFQpzPiP29BFTOJdaBVikkzbLt9NZ0tUtcTzhf+8UY2vKixfUXqAULDglO1vJv4gKiLNwg3Ntb1Co9zqFltGHOOQ3AEf7jznvlCrSpt2U4GdY2fhxspemP60NOjMdQNreCqCpeQzi5rATocx7B51UwIA5hTIkvd86wbVNEJBT2pIjtjsLmvniFlvW89CQwIXRb73+BquqTR0A1ULzsRyaGlZdJ/yXDswfWxOlSuAto4/DOPfDU/gjaMIT3vwXHnLeDJXdKH3hY/Dh3yT2byb/wIYBYOmvNuatCkor75e1JgPzCsm6d8v5UgZeC0ISDBn/eCEt7ySN3jKfkJ0Jtj6wp7sFUYiGBItkxLJhaT56iYPCOME00kU9ZSGRyiB9as+EcLh2lU5egY+NQDQmbVpmhvB0JerJAJw==", "salt": "mHCN79aHAVFPxxXAph+VPg==", "iter": 600000}</script>
 
 <!-- QUOTE_SYSTEM_START -->
 <style>
