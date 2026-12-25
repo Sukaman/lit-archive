@@ -23,6 +23,11 @@ a.ev{color:#b45309;background:#fff7e6;padding:0 3px;border-radius:3px;border-bot
 a.cmp-link{color:#0b7285;background:#e6f7f9;padding:1px 4px;border-radius:3px}
 ul.plist{padding-left:22px}ul.plist li{margin:8px 0;font-size:14px}
 .article{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:24px 28px;margin-bottom:20px}
+.brief{background:#f8fafc;border-left:3px solid var(--accent2);border-radius:8px;padding:14px 18px;margin:12px 0 16px}
+.brief h3{font-size:16px;color:var(--accent);margin:0 0 4px}
+.brief .bmeta{color:var(--sub);font-size:12px;font-weight:normal;margin-left:8px}
+.brief .brow{font-size:14px;margin:6px 0;text-align:justify}
+.brief .blab{font-weight:bold;color:var(--accent3)}
 .art-body p{margin:0;font-size:15px;text-align:justify}
 .art-body p.seg-body{text-indent:2em;margin:0}
 .art-body p.seg-head{font-weight:bold;color:var(--accent);margin:16px 0 6px;text-indent:0}
@@ -230,10 +235,38 @@ function sStatus(){
   if(sReady()){el.textContent='★✓ 已同步';el.style.display='block'}
 }
 
+// 首页：标星论文集中显示（题名/链接从已渲染条目读取，本片段不写任何明文数据）
+function sHomeStars(){
+  const card=document.getElementById('starHomeCard'), list=document.getElementById('starHomeList');
+  if(!card||!list) return;
+  const starred=sLoad().slice().sort((a,b)=>(b.tm||0)-(a.tm||0));
+  const map={};
+  document.querySelectorAll('#rAddList .pitem').forEach(n=>{
+    const a=n.querySelector('a');
+    const href=a?(a.getAttribute('href')||''):'', m=href.match(/papers\/(\d+)\.html/);
+    if(!m) return;
+    const t=(a?a.textContent:n.textContent).replace(/^\s*★\s*/,'').replace(/^\[\d+\]\s*/,'').replace(/\s*入库\s*[\d-]+\s*$/,'').trim();
+    map[m[1]]={href:href,title:t};
+  });
+  list.innerHTML='';
+  let cnt=0;
+  starred.forEach(x=>{
+    const id=String(x.id), it=map[id];
+    if(!it) return;
+    const a=document.createElement('a');
+    a.className='pitem starred'; a.href=it.href;
+    a.style.cssText='display:flex;gap:.4em;align-items:baseline;padding:.45em .7em;border:1px solid var(--line);border-radius:8px;background:#fffaf0;font-size:14px';
+    const s=document.createElement('span'); s.className='star'; s.textContent='★';
+    const t=document.createElement('span'); t.className='pt'; t.textContent='['+id+'] '+it.title;
+    a.appendChild(s); a.appendChild(t); list.appendChild(a); cnt++;
+  });
+  card.style.display=cnt?'block':'none';
+}
+
 // 页面渲染后：先拉远端，再应用
 async function sBoot(){
   if(sReady()) await sPull();
-  sInitBtn(); sReorder(); rInit(); rMarkRead(); sStatus();
+  sInitBtn(); sReorder(); sHomeStars(); rInit(); rMarkRead(); sStatus();
 }
 (function(){
   // 档案站用 __afterShow，书库站用 afterRender —— 两边都挂，别覆盖原函数
@@ -286,11 +319,11 @@ async function sBoot(){
 body{padding-top:2.4em}
 </style>
 <div id="gnav">
- <a href="https://sukaman.github.io/library/?v=1798086882" class="cur-lib">书库</a>
+ <a href="https://sukaman.github.io/library/?v=1798173161" class="cur-lib">书库</a>
  <a href="https://sukaman.github.io/lit-archive/" class="cur-arch">文献档案</a>
  <a href="https://sukaman.github.io/citations/">引用分析</a>
- <a href="https://sukaman.github.io/library/find.html?v=1798086882">检索</a>
- <a href="https://sukaman.github.io/lit-archive/quotes.html?v=1798086882">我的摘抄</a>
+ <a href="https://sukaman.github.io/library/find.html?v=1798173161">检索</a>
+ <a href="https://sukaman.github.io/lit-archive/quotes.html?v=1798173161">我的摘抄</a>
 </div>
 <script>
 (function(){
@@ -322,7 +355,7 @@ body{padding-top:2.4em}
   <button onclick="jumpFind(1)">↓</button>
   <button onclick="toggleFind()">✕</button>
 </div>
-<script id="payload" type="application/json">{"iv": "KQDH8C/2YWRNKRWC", "data": "Xrlkv7UPgORUB/IG5Flin5wLYcIB6gwcDjBQgWYiFH4zKEofc/kC16FgoWEiYrT2Y8lodXa5rP+xfh/xFrh55btKXwA2Yi8rA6JTWq7pNrkOa0Pl/AWqeDEITdmjgmNHf5PvzaYhbzRgGQzFLhxcws/6xGrdSh+IZrOUv5B70hHeL7aLK9WeDdqdCH2B1UbqkDOA+o+mCsaagHKck8buTdVxn+WXzXHp543+Nyxhb08z3SF5Fw0NTk9r0oAex9XlUrjaIevUHAb3/yYk0DOdDyFX/o4tt9SVVnHMQAx8zODRCJDAgImfz0m99h8rOTnkCCX41YdIHcY+jD+O5nL+7AAJeEzzuvIrcI5rRX41xjA68/FSqu45tfckXO95FK2SZ7rv/SEYBIlTOJZH4zrqE3/pG5MPwUKyaUjz1vLf9GJF6b9wfPNAiC3gLYbPkk8PXJB/o5I9+UJgXSOukqB+HZYM26hlq4GvdqRUnZNHCXJ9lXPRZ0Wl/MBQQ/3krDlz5cP8YmSPR7OfAf09FE13AOxRhoJJBXWhf0E2cmv3Z2IkWLTluSHbuqki11qihYoX83sTp8Z4Bwyp142VV1viB6F8dNDfmCaDiHQjoP/5TehM0soI6iecolVB+xkRqluavTk2NttyV0QQHM9YrbsiXJlTakJH1a/IMBze5aIy8cPcN63m2j48ODq2VQcWKOecMwLz8b5psmUK8NEnGwfhAoQvYOpNQZhT5xHbK2vgVm36akcIeV49N+eihTW6JcrJD9Te3AcJhyLP9lKPDJwbQK2UYYFJBd5lfrrvNsQCJYCvLIUT0MING2zmwfhUvWJwcSSG2ffJ2Bc4jJ8V/IyOibfzx3ZhBVMxPmS0wutjsASYHyOkOxkNHIkta0uVDNgCniyICgQDqyu3jkDLFkXGns5qbWJJpKDQFUrfXrmL6JsT7Vz1DK6a4Id5KajK5VkLTvmksEcAMaF1Ry/6DGxTRD5hlxnfje06XJjNXdOsr+vBRCyMj3uNaGVjYzUQb/BQvb5dHx/qz70nIEiLQzr/yA==", "salt": "mHCN79aHAVFPxxXAph+VPg==", "iter": 600000}</script>
+<script id="payload" type="application/json">{"iv": "Ank/l6S9VD4PMYKs", "data": "xXaqyF8JTaFh6WTZDRH1smUK/emzZRPIVZ0cNo8fd43OLYRGYZ0ynWO4qBg84xI7esdZhtA3VHxdCV8tShUr6euHzHv7qUrQJOVL5NeVowF6S66qYPssh+AVS5NGtkbYi5czfhd45qdVjVo03uDMQErw43kjEYQde78PdFc8lFGVwD69Mcj1f6NwetQDkp0IrQzOxeKc04i2O/TACQnz/rCjJvcI2QQJqUDnu1QAFeQGNPHmdg13S/Aw2tjvB+S0YSpQeK3rNsDqsMVq1u9S/Cd6lV+5bi++xm0LD/AsW016LFOKCfd4KfgF8cHp+WhckY9ZjW85Dno7JqJ7WiHwfpcK0872Oufv6Wzl3gYGtn0RKJHlHY/in3T6PSVI4RbJqerwVUeiR9fuSvj/nz5LFVV4wkq/0vjaOwqy5KHZ/ODQEqG3Gc4dW1k4A3RhbBlnfJ1EakPNGeMNBahtR8Td1pASrxJ1tOhzJCqzmBjXAUOkGbPTp2wioWXi29OmrrlImLIAdUeGHazMM1eYraa4AlYSSHWMgcRWpQ9Xuk+W/AlARKLukNsUH4v6BShpLsHJBHMc7nfYJJac+eK/Xk7WrHrlyk8xo0jcYI5OKXSB/nuDpErpKDSkm36fCPUdswan/EHd/qH+bY7EhmC73Eon10HhlrJgWlzOd5yZHLTOd+K3naoTtxx9R+6D0mcNZRrAIpXgebAyw2Vy/4KN2YFlj/zIePETSEVDb09wEDj5w/MkzPta9Y1nUkOYm1cmiO49vUiWPFOqdGCpviwP4Ceb23h/feSO6fsaa8ZJdfueoLCWgrO73bNRppgsqoGVk8ofuTN0Y/Mez1yD95X1f3SL2dTyhKqy5sweTi94se8SY4T+ncKkUqrev5KhAsx30A5xd0qHTfeiCbTO2pMB3Vi6r4VL/VcFzzj4MDe+xagcax3cKpWB2Y3pZ5QzhCalrXd8Br26Wdyr/Ce4Ang6z18+C/vjFhAIO42Nvg4GTuaRrEsxgBIL50ROHNVM4BCbaPvJL54GCaTT2pNB7v10AgazSA==", "salt": "mHCN79aHAVFPxxXAph+VPg==", "iter": 600000}</script>
 
 <!-- QUOTE_SYSTEM_START -->
 <style>

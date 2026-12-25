@@ -23,6 +23,11 @@ a.ev{color:#b45309;background:#fff7e6;padding:0 3px;border-radius:3px;border-bot
 a.cmp-link{color:#0b7285;background:#e6f7f9;padding:1px 4px;border-radius:3px}
 ul.plist{padding-left:22px}ul.plist li{margin:8px 0;font-size:14px}
 .article{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:24px 28px;margin-bottom:20px}
+.brief{background:#f8fafc;border-left:3px solid var(--accent2);border-radius:8px;padding:14px 18px;margin:12px 0 16px}
+.brief h3{font-size:16px;color:var(--accent);margin:0 0 4px}
+.brief .bmeta{color:var(--sub);font-size:12px;font-weight:normal;margin-left:8px}
+.brief .brow{font-size:14px;margin:6px 0;text-align:justify}
+.brief .blab{font-weight:bold;color:var(--accent3)}
 .art-body p{margin:0;font-size:15px;text-align:justify}
 .art-body p.seg-body{text-indent:2em;margin:0}
 .art-body p.seg-head{font-weight:bold;color:var(--accent);margin:16px 0 6px;text-indent:0}
@@ -230,10 +235,38 @@ function sStatus(){
   if(sReady()){el.textContent='★✓ 已同步';el.style.display='block'}
 }
 
+// 首页：标星论文集中显示（题名/链接从已渲染条目读取，本片段不写任何明文数据）
+function sHomeStars(){
+  const card=document.getElementById('starHomeCard'), list=document.getElementById('starHomeList');
+  if(!card||!list) return;
+  const starred=sLoad().slice().sort((a,b)=>(b.tm||0)-(a.tm||0));
+  const map={};
+  document.querySelectorAll('#rAddList .pitem').forEach(n=>{
+    const a=n.querySelector('a');
+    const href=a?(a.getAttribute('href')||''):'', m=href.match(/papers\/(\d+)\.html/);
+    if(!m) return;
+    const t=(a?a.textContent:n.textContent).replace(/^\s*★\s*/,'').replace(/^\[\d+\]\s*/,'').replace(/\s*入库\s*[\d-]+\s*$/,'').trim();
+    map[m[1]]={href:href,title:t};
+  });
+  list.innerHTML='';
+  let cnt=0;
+  starred.forEach(x=>{
+    const id=String(x.id), it=map[id];
+    if(!it) return;
+    const a=document.createElement('a');
+    a.className='pitem starred'; a.href=it.href;
+    a.style.cssText='display:flex;gap:.4em;align-items:baseline;padding:.45em .7em;border:1px solid var(--line);border-radius:8px;background:#fffaf0;font-size:14px';
+    const s=document.createElement('span'); s.className='star'; s.textContent='★';
+    const t=document.createElement('span'); t.className='pt'; t.textContent='['+id+'] '+it.title;
+    a.appendChild(s); a.appendChild(t); list.appendChild(a); cnt++;
+  });
+  card.style.display=cnt?'block':'none';
+}
+
 // 页面渲染后：先拉远端，再应用
 async function sBoot(){
   if(sReady()) await sPull();
-  sInitBtn(); sReorder(); rInit(); rMarkRead(); sStatus();
+  sInitBtn(); sReorder(); sHomeStars(); rInit(); rMarkRead(); sStatus();
 }
 (function(){
   // 档案站用 __afterShow，书库站用 afterRender —— 两边都挂，别覆盖原函数
@@ -286,11 +319,11 @@ async function sBoot(){
 body{padding-top:2.4em}
 </style>
 <div id="gnav">
- <a href="https://sukaman.github.io/library/?v=1798086882" class="cur-lib">书库</a>
+ <a href="https://sukaman.github.io/library/?v=1798173161" class="cur-lib">书库</a>
  <a href="https://sukaman.github.io/lit-archive/" class="cur-arch">文献档案</a>
  <a href="https://sukaman.github.io/citations/">引用分析</a>
- <a href="https://sukaman.github.io/library/find.html?v=1798086882">检索</a>
- <a href="https://sukaman.github.io/lit-archive/quotes.html?v=1798086882">我的摘抄</a>
+ <a href="https://sukaman.github.io/library/find.html?v=1798173161">检索</a>
+ <a href="https://sukaman.github.io/lit-archive/quotes.html?v=1798173161">我的摘抄</a>
 </div>
 <script>
 (function(){
@@ -322,7 +355,7 @@ body{padding-top:2.4em}
   <button onclick="jumpFind(1)">↓</button>
   <button onclick="toggleFind()">✕</button>
 </div>
-<script id="payload" type="application/json">{"iv": "KZrKJlhwpo7RMjZR", "data": "MseEpYbIV+INa8OStSqFr02B7r1vWWLdsWxm6ItQYoeFnq7pnhoqmyopxDSH6V4CeoiXzx3fkX0DI1r0BwjHn5yagQuJJgjDYOEgBZQzQnbJvRPmpWY2i9Ei6iY1zmMQwynUdKRMXZ0+rByGEDHl9ws+Or1qX8cfR1a5glV7KbYta6ZupbCpVRJ6f2rScB65ON+sP+MDH/meM3+VrdvsN4iD9wk4qJxwpB+KaZ1gKiZLPWemlI5c+Cfn3wl1ffWAnCBPv8T/bZ+YZLfFrrqsfzjZ1NZ+DwzABmfPU1p4ju0EjG8WpzGKX2MZCXvTNr9OTQIpOJrajw6ec9MzjWBPqDGYPkGNMPGY45p8Sh3qwPSaqUJ0OVYLmA35kRwiRcsKmymKlUuEILWs4bUfYxSn0Ap/okU8ucmgR91rx+ZbZ17KBKPZaAGaFHbzG09xVjphM8lgeZKdirAxl4nfJghg10P/+x9m64MPo17kjd/ReiEGKbcUZkA1KXpiKisO03Vx7I8W3mKszC2BlsDjxmqRyU9iVX2d7qNFuqE4bcrwKnfw4qBR+y2UJURvLpxDLxyvDlUCSPWL1mDhgaNx+VnJX5vHKJmfFtA0OxkSQTmppAPOOfxpDz+QTZGXY0+jwsICFt4ztOv1Ed5ixUrt715OS0AgTDIuPoceMvEhmMi81th0XR4x5gQrFce2BQlWqivUQV03cVBM3v1yPYRnSmSxyvOn3L4uwroOLkaHnbjgJpFYioELFVZ93yUJiA2jEtbF9HtijNwGwpTVBGKGQnsGi/osUdsNK2+m31RN7iKN9f2xm33oswgJpuliVSPSHtKgLGhR+FzRC9HGFbPhBDIXVzORrY6SAQCdAoQp/OumRh/ME7v5z0xDC7hDf4bICcFk3WYs5a7Bq7i/WfoNGmz4aDfYLkund8C4ZJP3jjT7a5ZniMpEYQmXThhQxLtfUvcRRnT0wOMNMt4ojighlVjYvTfjivFziZ6dvGlinpFjSryH0VtzT7EP8E2L/ppmaNMUFVjNc9YgafgnvgwkRTVNSP/NmXwRLiTHZqpQBnm91kQiBfiOsMCFeJ1/nACGNOrfyiWgKuL65gKmWP50bOaD8gmniu2Q7h/qy3h3ks2enc0f+1k87Q2EDh/iyz+St1N08IcwKz27LnJaemKzAs9z+94ahqOiwikbdYgRBy9bazSlvPe9Qtm9Fqv18TF1ziWDkScLGaz6PzkdbeFZvMoM39K126D70SFudI19dU5ERw==", "salt": "mHCN79aHAVFPxxXAph+VPg==", "iter": 600000}</script>
+<script id="payload" type="application/json">{"iv": "fLQN65FOAxkrkvxb", "data": "D3zGcXT0STi43GGmykvaUeeXx9ds0BOcKlKo7xZCBj2IXV9mWL0rf9P5PjdtDFxCg0I2Tk/OGY2KHWbnTij2C3cOu6vis55NEbOC12RIoktn0H9BMOJF/YIMMlZz3acQ9uBGbx6p0K2acyX+y3LKEsXAbVfKFSDVL1ddmO7B3rUXN1URuWkdMRWHK0aIFEuzVXHJpF2P7w7ix18KXgD7Ayj4f5SPs7p7yKGXa9PUFAnZ/K9SQLQeuqCndfuvmKgwcz3Nr0uoKbF6jKWA2rALMBg8Z1XfyDiKo6JliiUxFWYW1t/rs6HFwscsHjnwFGcDJQErS0pO4W5qlElQxFsLuryR7w6qKsoxKfAVQp93MrYmpGv4yauJ71UXaj+U+WJ1GU4TZ8ldBjpnE5S5WzuO0eNPi4spHTSDpiHF9daXoQhFnoXuYExD2h+4oQ6c/oSytVcg9HP5GW3VEfQTAB/GVsXQgFNade22RIW99lb1hCk1TJOYYq/UPYaA1JLGF40ogEvH1xodTqahHcQSzc+b5fqa1POwuHHfwXfWeLPkcsKEl97UWvVsvqhjvj02qcakiM8rfbpN1ksYy7k+a0KeqQ6Axce1Ifc9T913ReBT7oyTmZMLoADX1DsHqzFQPvG7GGkY9/JB2weMH/1AeLJloBt/VG3o6sYhtju2jabDgkbxc8Ar06Le5bPn3FVGa78ftduh6uOMctIDSfyS3ZQs0CFKz2LORDuYPyLwjLSkjBZFPCO7RFqbBUAQ2DVW30LuwdRsafdcPUuyhPEghLwHq4r43vxyYnmUHNlD0XwtTE32ftSOVh1j+HthAPYVUabkMC781QDu0LQZyTLBhoTo2guVsfg0ZySlN9dyRSvvqNlj+jQMt3Oo7hBs9spf4vnAW8WVmFi+VtDV8Tb+vOn388fV7Yqz6czK0MWA59PL/EKvj9vb9Z21leyXcrZrarD/ayaV8r5iPTAatKeI024d4d2nv3gXu7VdaWqbmSr3ZEuz3oCeqeWddnKd/puJmaw+EibK9HOPzZ13IUZMmZngpNmhFqq1wfcggw0Q+Ri1QmPW53uqSLWUu+lp035T6w6g/BtTJM3qyzYFsYQpeTrcAiD485qlJFU5TqXvDxK0CFWNhXjBST4JBWEIuTL1bGRVBST2pGaN6wWMtsn5lPS5hzvbLgIVTx56iLsJoqc2B65AEn+dGgFiOxvICexPRNuvjbgD5WooyB61hqP/lIKVATNLDOr8xhuzlcC4DQhUYA==", "salt": "mHCN79aHAVFPxxXAph+VPg==", "iter": 600000}</script>
 
 <!-- QUOTE_SYSTEM_START -->
 <style>
