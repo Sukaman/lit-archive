@@ -40,6 +40,15 @@ table.cmp{width:100%;border-collapse:collapse;font-size:13px;margin:10px 0}
 table.cmp th,table.cmp td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}
 table.cmp th{background:#f1f5f9;color:var(--accent)}
 footer{color:#999;font-size:12px;text-align:center;padding:24px 0 40px}
+/* 首页/列表公共条目样式（不写具体题名，防 BUG-07 明文泄漏） */
+.pitem{display:flex;gap:.6em;align-items:baseline;padding:.55em .7em;border:1px solid var(--line);border-radius:8px;background:var(--card);text-decoration:none;color:inherit}
+.pitem:hover,.pitem.starred:hover{border-color:var(--accent2);background:#f7fbff;text-decoration:none}
+.pitem.starred{background:#fffaf0}
+.pitem.starred .star{color:#e6a700;margin-right:.3em}
+.pitem .pt{flex:1;font-size:.95em}
+.pitem .meta{white-space:nowrap;margin-left:auto}
+.s-home-star{font-size:14px}
+@media(max-width:520px){.pitem{flex-wrap:wrap}.pitem .meta{width:100%;margin-left:0;padding-left:2.2em}}
 
 @keyframes bootspin{to{transform:rotate(360deg)}}
 #lock{max-width:22em;margin:14vh auto;text-align:center;padding:2em}
@@ -96,9 +105,11 @@ function sHas(id){return sLoad().findIndex(x=>String(x.id)===String(id))}
 // 从 Gist 拉 stars.json + reading.json（与摘抄 gPull 同频）
 async function sPull(){
   if(!sReady()) return false;
+  const ctl=(typeof AbortController!=='undefined')?new AbortController():null;
+  const timer=ctl?setTimeout(()=>ctl.abort(),3000):null;
   try{
     const r=await fetch('https://api.github.com/gists/'+localStorage.getItem(S_GID),
-      {headers:{'Authorization':'Bearer '+localStorage.getItem(S_GTOKEN)}});
+      {headers:{'Authorization':'Bearer '+localStorage.getItem(S_GTOKEN)},signal:ctl?ctl.signal:undefined});
     if(!r.ok) return false;
     const d=await r.json();
 
@@ -122,6 +133,7 @@ async function sPull(){
     }
     return true;
   }catch(e){ return false }
+  finally{ if(timer) clearTimeout(timer) }
 }
 
 // 统一推送：stars + reading 一起提交（PATCH 不动 quotes.json）
@@ -254,8 +266,7 @@ function sHomeStars(){
     const id=String(x.id), it=map[id];
     if(!it) return;
     const a=document.createElement('a');
-    a.className='pitem starred'; a.href=it.href;
-    a.style.cssText='display:flex;gap:.4em;align-items:baseline;padding:.45em .7em;border:1px solid var(--line);border-radius:8px;background:#fffaf0;font-size:14px';
+    a.className='pitem starred s-home-star'; a.href=it.href;
     const s=document.createElement('span'); s.className='star'; s.textContent='★';
     const t=document.createElement('span'); t.className='pt'; t.textContent='['+id+'] '+it.title;
     a.appendChild(s); a.appendChild(t); list.appendChild(a); cnt++;
@@ -265,8 +276,12 @@ function sHomeStars(){
 
 // 页面渲染后：先拉远端，再应用
 async function sBoot(){
-  if(sReady()) await sPull();
+  // 先用本地缓存立即渲染，避免离线/慢网下等远端 Gist 才出现标星
   sInitBtn(); sReorder(); sHomeStars(); rInit(); rMarkRead(); sStatus();
+  if(sReady()){
+    const ok=await sPull();
+    if(ok){ sInitBtn(); sReorder(); sHomeStars(); rMarkRead(); sStatus(); }
+  }
 }
 (function(){
   // 档案站用 __afterShow，书库站用 afterRender —— 两边都挂，别覆盖原函数
@@ -319,11 +334,11 @@ async function sBoot(){
 body{padding-top:2.4em}
 </style>
 <div id="gnav">
- <a href="https://sukaman.github.io/library/?v=1798173161" class="cur-lib">书库</a>
+ <a href="https://sukaman.github.io/library/?v=1798181433" class="cur-lib">书库</a>
  <a href="https://sukaman.github.io/lit-archive/" class="cur-arch">文献档案</a>
  <a href="https://sukaman.github.io/citations/">引用分析</a>
- <a href="https://sukaman.github.io/library/find.html?v=1798173161">检索</a>
- <a href="https://sukaman.github.io/lit-archive/quotes.html?v=1798173161">我的摘抄</a>
+ <a href="https://sukaman.github.io/library/find.html?v=1798181433">检索</a>
+ <a href="https://sukaman.github.io/lit-archive/quotes.html?v=1798181433">我的摘抄</a>
 </div>
 <script>
 (function(){
@@ -355,7 +370,7 @@ body{padding-top:2.4em}
   <button onclick="jumpFind(1)">↓</button>
   <button onclick="toggleFind()">✕</button>
 </div>
-<script id="payload" type="application/json">{"iv": "lMmmUQSr47zLkSXf", "data": "n9wKqZWzmnFXbp8u1u44KxtPJDG9FK3WNWOyNLcqvnsLNhy3hiiRf2CvCVwTpzK5b6ZrLeU97xSuYXPW+zhT/+oDfqCUi45UGNX51hsUVKe6yyNWOJi+ZCgr7qQnj/kDBNdLgGaRQu6hWxG4T5hXKGFLN6rWPnTG/JtAmIw5DrRYx//UUXJobBoYdqMxBWWRkJeuGGSk7eGiRhXdAPf/4T982M29b6hiUdrdqD/jTDFRHuTFhNxUQUBteyTcU5fHP7gffLkJCM7d2MrRC3Nf5PZ/IKYywuA4qE8ZQUZXn1E6NT0Lr2vXV19nRCLqrrTEetiCH5SqkNx7473vUJolzih+QR9SlykQZiSrcDLjRi8XDF9gDsKVdCXxKN265JioiKGN33dXDrdRjucBgHJ3dNGTIEKoCCjv4v2Kfmggn6qnoLg1GQgVvyubnge50GqpFOnxuDuujxfs8dTGOQhldgyclsd1jLJ3rPigMhD+gchLuJdxoRggKGkbhyy9U917UGmN1JN++Xug0H6meNfErbg40JHwJMG1RMLgir6xtX9nuGyMpxx/PR3FYxX8tfaA2HNxjrVrlbspzAxhqFYDknFGOcfaeCodC1tPwJUrbLbVHe6wsAHH3QW13UEfQRGO62LDvfKnGUj9HZzYLITquEAkRcs4Do/6aCrml4VwLHdxMVFp39X4D+FBFu6Khop6Q+BeiTPT4qqZ1RjGbQvay5sC9CKgGtW//svHxJui/XOuaXxrHeVdnC7hLVrQmtxT9Nk1wGFanA2PI652kiSP3PSDcmY+T8foVBGDwGEcKv8s7WNKMHS8OBlKMTT3bALHfjouHv8MVFWTcmldgZuY44pulkuVNri/VHqI0JSIdGlCVupm1CT1qVYdXAy3cejh0otgLeo29vSMsU9rvbHSj+Z+MVelBSc=", "salt": "mHCN79aHAVFPxxXAph+VPg==", "iter": 600000}</script>
+<script id="payload" type="application/json">{"iv": "Qk/4AlJ4AsVx/Gkh", "data": "Ugdte+d4EMiNX+E9seubr6zYoP23xB/s6fB3chcLAToylrGv0eGNctmjOJec9DJ0ulURdGBSTdFZodZ7CnoiJ9g3yor2XlualdX7c3eyWxf7gQxxduRKZrazGa7QCw/INo6IyAbtJTk7m3bDsfY+pjhbmMG0/hYcm13YaO7TgBXi+WMHhUw9mt+O0BJXqYZNkw5RRu1XVU2VmNM7rFGjkVhicranqW0wy12rIa2yhbvcmYend+8c6YqmSe7PbrmaJWNO1CxZzjPPfXUh5yvuc7htF0KGANxydJ2j/OTAh1Gl8LPrhOy1K+D/jipEJ5/ostDhxnPwzZt5p/eAwOosB2Ix6UQKaavl8XW33Kpur1YJxEcod5+L/xyOuvxXHucSIYRVXpbeA6mElqqmsAoF6ub6n0hzN9RjKQGPKHDejEdbcr0YDgPtSO64Klug30MfCRTAjJ+5ELfwXNQFVrTckLlgeByISX6AsE0AEfLrtLTYHc0GEBCz36XWPrbh09QTW25IHWAnvWbAbto4WUw8nEe08J3UQ/qxBjNnO8ttQGiJXDsQ4X25qvvoaZhknhGOxD1i2rOCo+DNhZeRDKICzl0nCo3RonUVQyO3gx/X9s1jbGKdknnfkraHN8dJEmfBM4EragDxQ93+eSBnB5ojs4w04+zuDPDvGWtdukvNsqVVBiO6WYqzXYywvBKAq9HB6vMvmBdC1NDslaGW2WDtwSLk9EvFekakIgxUID3AYxmbf1OTn50M2y1Zim9hcHIwHJznNGjs7ECG5NNWk6YTS9v89GpVv+COFhZQRtiwXe44I/i2W8Iay49HvK88UVv+QWzis2+XKfsnFQJDd6H0sCLE5WE2ZZYYBUhMWhzCkc21+Xgn3EuDrUlvVtRnZmF/VlPjB4ZjykPCqEEICT5jVDxFn96KXlI=", "salt": "mHCN79aHAVFPxxXAph+VPg==", "iter": 600000}</script>
 
 <!-- QUOTE_SYSTEM_START -->
 <style>
